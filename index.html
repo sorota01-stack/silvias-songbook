@@ -157,6 +157,7 @@ let base=[], extras=[], meta={}, db=null, dbOk=false;
 const F={q:"",art:"",cat:"",cats:new Set()};
 const CATS=["Weihnachten","Duette","Party"];
 let shown=60, picked=null, open=new Set(), pending=false;
+let loading=true, queuedPick=false, loadFailed=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sid=id=>String(id);
@@ -246,6 +247,8 @@ function render(){
   if(dl.dataset.h!==ah){dl.innerHTML=ah;dl.dataset.h=ah}
 }
 function pick(){
+  if(loading){queuedPick=true;$("#pSong").textContent="Lieder werden geladen …";$("#pArt").textContent="Dein Vorschlag erscheint gleich.";return}
+  if(loadFailed){$("#pSong").textContent="Lieder konnten nicht geladen werden.";$("#pArt").textContent="Bitte lade die Seite erneut.";return}
   const r=filtered(); if(!r.length){$("#pSong").textContent="Kein Lied gefunden.";$("#pArt").textContent="Die Filter sind zu streng.";$("#pActs").innerHTML="";picked=null;return}
   let s; do{s=r[Math.floor(Math.random()*r.length)]}while(r.length>1&&picked&&sid(s.id)===picked);
   picked=sid(s.id);
@@ -342,7 +345,7 @@ async function loadAll(){
   list.forEach(x=>{if(x.m)meta[sid(x.song.id)]=x.m});
   render();
 }
-loadAll();
+loadAll().catch(()=>{status("Die Liederliste konnte nicht geladen werden.",true)}).finally(()=>{loading=false;loadFailed=!all().length;if(queuedPick){queuedPick=false;pick()}});
 })();
 </script>
 </body></html>
