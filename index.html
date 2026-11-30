@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Songbook">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<title>Silvias Songbook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..800,0..100,0..1;1,9..144,300..800,0..100,0..1&family=Nunito:wght@400;600;700&display=swap">
+<style>
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}
+body{margin:0}
+[hidden]{display:none!important}
+/* Layout: cream songbook page, forest-green masthead, one big "Überrasch uns" card, then a browsable index of tags and cards. */
+:root{
+  --bg:#f6efdf; --surface:#fffaf0; --ink:#1d2f26; --muted:#5d6b61; --forest:#1f3d30; --forest-ink:#f6efdf;
+  --gold:#b08a2e; --gold-soft:#ecd9a4; --sage:#d5e0cc; --line:#e2d7bb; --berry:#9c3d54;
+  --display:"Fraunces",Georgia,serif; --body:"Nunito",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12211a; --surface:#1a3027; --ink:#f1e9d6; --muted:#a9b7ab; --forest:#0c1812; --forest-ink:#f1e9d6;
+  --gold:#d8b45a; --gold-soft:#5b4a1d; --sage:#2a4538; --line:#2e4a3c; --berry:#e08aa0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12211a; --surface:#1a3027; --ink:#f1e9d6; --muted:#a9b7ab; --forest:#0c1812; --forest-ink:#f1e9d6;
+  --gold:#d8b45a; --gold-soft:#5b4a1d; --sage:#2a4538; --line:#2e4a3c; --berry:#e08aa0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;min-width:0}
+header.mast{background:var(--forest);color:var(--forest-ink);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-left,0px)) 34px;
+  margin-top:calc(-1*env(safe-area-inset-top,0px));position:relative;overflow:hidden}
+.mast .wrap{position:relative}
+.eyebrow{font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-soft);margin:0 0 6px}
+h1{font-family:var(--display);font-variation-settings:"SOFT" 100,"WONK" 1;font-weight:600;font-size:clamp(2.2rem,7vw,4rem);line-height:1;margin:0;text-wrap:balance}
+h1 em{font-style:italic;color:var(--gold-soft);font-weight:400}
+.sub{margin:10px 0 0;max-width:34em;opacity:.9}
+.mast svg.squig{position:absolute;right:-10px;top:-6px;width:min(46vw,300px);opacity:.9;pointer-events:none}
+.tabs{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap}
+.tab{background:transparent;border:1.5px solid color-mix(in srgb,var(--forest-ink) 40%,transparent);color:var(--forest-ink);border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:700}
+.tab[aria-selected="true"]{background:var(--gold-soft);border-color:var(--gold-soft);color:#2a2008}
+.tab .n{font-weight:600;opacity:.75;margin-left:4px}
+main{padding-block:24px 60px}
+.pick{background:var(--surface);border:2px dashed var(--gold);border-radius:28px 12px 28px 12px;padding:22px;margin-bottom:26px;display:grid;gap:14px;
+  grid-template-columns:1fr auto;align-items:center}
+.pick .lbl{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0}
+.pick .song{font-family:var(--display);font-variation-settings:"SOFT" 100;font-size:clamp(1.5rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 2px;text-wrap:balance}
+.pick .art{color:var(--muted);margin:0}
+.pick .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dice{background:var(--forest);color:var(--forest-ink);border:0;border-radius:50%;width:104px;height:104px;font-family:var(--display);font-weight:700;font-size:1rem;line-height:1.1;cursor:pointer;
+  box-shadow:0 0 0 4px var(--gold-soft);transform:rotate(-6deg);transition:transform .25s}
+.dice:hover{transform:rotate(6deg) scale(1.05)}
+.dice:active{transform:rotate(-14deg) scale(.96)}
+@media (max-width:560px){.pick{grid-template-columns:1fr}.dice{width:auto;height:auto;border-radius:999px;padding:12px 20px;transform:none}}
+.btn{border:1.5px solid var(--forest);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.9rem;text-decoration:none;display:inline-block}
+.btn.solid{background:var(--forest);color:var(--forest-ink)}
+.btn:hover{background:var(--sage);color:var(--ink)}
+.btn.solid:hover{background:var(--forest);filter:brightness(1.2);color:var(--forest-ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.filters{display:grid;gap:12px;margin-bottom:18px}
+.search{width:100%;padding:13px 18px;border-radius:999px;border:2px solid var(--line);background:var(--surface);font-size:1.05rem}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.row .k{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:600;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--forest-ink)}
+select{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;max-width:100%}
+.count{color:var(--muted);margin:0 0 12px}
+.list{display:grid;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.card.open{border-color:var(--gold);box-shadow:0 6px 22px -12px var(--forest)}
+.top{display:flex;gap:10px;align-items:flex-start}
+.fav{background:none;border:0;cursor:pointer;padding:2px;line-height:0;margin-top:2px}
+.fav svg{width:24px;height:24px;stroke:var(--gold);stroke-width:1.6;fill:none}
+.fav[aria-pressed="true"] svg{fill:var(--gold)}
+.ttl{flex:1;min-width:0;background:none;border:0;text-align:left;cursor:pointer;padding:0}
+.ttl b{font-family:var(--display);font-variation-settings:"SOFT" 100;font-size:1.15rem;font-weight:600;display:block;overflow-wrap:anywhere}
+.ttl span{color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:.72rem;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--sage);color:var(--ink)}
+.tag.g{background:var(--gold-soft);color:var(--ink)}
+.tag.w{background:transparent;border:1px dashed var(--berry);color:var(--berry)}
+.add{background:var(--forest);color:var(--forest-ink);border:0;border-radius:999px;font-weight:700;padding:6px 12px;cursor:pointer;font-size:.85rem;white-space:nowrap}
+.add[aria-pressed="true"]{background:var(--gold-soft);color:#2a2008}
+.detail{margin-top:12px;padding-top:12px;border-top:1px dotted var(--line);display:grid;gap:12px}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+label{display:grid;gap:3px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:0}
+label input,label textarea{font-size:1rem;letter-spacing:0;text-transform:none;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 10px;width:100%;min-width:0}
+.more{display:block;margin:18px auto 0}
+.empty{text-align:center;padding:40px 10px;color:var(--muted);font-family:var(--display);font-size:1.2rem}
+.set{counter-reset:s;display:grid;gap:8px;padding:0;list-style:none;margin:0}
+.set li{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.set li::before{counter-increment:s;content:counter(s);font-family:var(--display);font-size:1.5rem;color:var(--gold);width:1.8em;text-align:center;flex:none}
+.set .t{flex:1;min-width:0}.set .t b{display:block;overflow-wrap:anywhere}.set .t span{color:var(--muted);font-size:.9rem}
+.mini{border:1.5px solid var(--line);background:transparent;border-radius:8px;width:32px;height:32px;cursor:pointer}
+form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(--gold);border-radius:20px;padding:20px;max-width:620px}
+.note{font-size:.88rem;color:var(--muted)}
+.status{font-size:.85rem;color:var(--muted);margin:0 0 14px}
+.status.warn{color:var(--berry)}
+.noprint{}
+@media (prefers-reduced-motion:reduce){.dice{transition:none}}
+</style>
+
+</head><body>
+<header class="mast">
+  <svg class="squig" viewBox="0 0 300 140" fill="none" stroke="var(--gold-soft)" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d="M10 100 C60 40 90 150 140 90 S220 20 290 70" />
+    <path d="M10 120 C60 60 90 170 140 110 S220 40 290 90" opacity=".5"/>
+    <circle cx="214" cy="38" r="6" fill="var(--gold-soft)"/><path d="M220 38 V6 l16 6" />
+    <circle cx="60" cy="46" r="5" fill="var(--gold-soft)"/><path d="M65 46 V18" />
+  </svg>
+  <div class="wrap">
+    <p class="eyebrow">Familienrepertoire</p>
+    <h1>Silvias <em>Songbook</em></h1>
+    <p class="sub" id="sub">Was singen wir heute Abend?</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="status" id="status" hidden></p>
+  <div class="pick" id="pick" aria-live="polite">
+    <div>
+      <p class="lbl">Vorschlag</p>
+      <p class="song" id="pSong">Drück auf den Knopf.</p>
+      <p class="art" id="pArt">Das Lied kommt aus den Filtern unten. Ohne Filter aus allen.</p>
+      <div class="acts" id="pActs"></div>
+    </div>
+    <button class="dice" id="dice" type="button">Überrasch uns</button>
+  </div>
+  <div class="filters">
+    <input class="search" id="q" type="search" placeholder="Titel oder Interpret suchen" aria-label="Suchen" autocomplete="off">
+    <div class="row">
+      <input class="search" style="width:auto;flex:1;min-width:180px;padding:8px 16px;font-size:1rem" id="art" list="artists" placeholder="Interpret wählen" aria-label="Interpret">
+      <datalist id="artists"></datalist>
+      <select id="cat" aria-label="Genre"></select>
+      <button class="chip" id="reset" type="button">Zurücksetzen</button>
+    </div>
+    <div class="row" id="fCats"><span class="k">Besonders</span></div>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="list" id="list"></div>
+  <button class="btn more" id="more" hidden>Mehr zeigen</button>
+
+</main>
+
+<script>
+(function(){
+/* ===== Einstellungen: hier nach der Einrichtung die beiden Google-Adressen eintragen ===== */
+const SHEET_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vRSv4c-Qo5AwtRygAOCRXboFAxyuhtQvNM4TeuxzIs7xV6rIHL66gDcEwIn42WlnRqmAqlMm2m7Tuu5/pub?gid=0&single=true&output=csv";   // Adresse der veröffentlichten Tabelle "Lieder" (CSV)
+const FORM_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vRSv4c-Qo5AwtRygAOCRXboFAxyuhtQvNM4TeuxzIs7xV6rIHL66gDcEwIn42WlnRqmAqlMm2m7Tuu5/pub?gid=2063683961&single=true&output=csv";    // Adresse der veröffentlichten Tabelle "Formularantworten" (CSV), optional
+/* ================================================================================ */
+let base=[], extras=[], meta={}, db=null, dbOk=false;
+const F={q:"",art:"",cat:"",cats:new Set()};
+const CATS=["Weihnachten","Duette","Party"];
+let shown=60, picked=null, open=new Set(), pending=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sid=id=>String(id);
+const all=()=>base.concat(extras);
+const M=id=>meta[sid(id)]||{};
+const enc=encodeURIComponent;
+const byId=id=>all().find(s=>sid(s.id)===id);
+const genreOf=s=>M(s.id).genre||s.c||"";
+function links(s){
+  const direct=M(s.id).url;
+  const a=(s.a||"").split(/ & |, | feat\.? /i)[0];
+  const clean=s.t.replace(/\s*[\(\[][^\)\]]*[\)\]]\s*/g," ").trim()||s.t;
+  const q=enc((s.t+" "+(s.a||"")).trim()), qt=enc(clean), qa=enc((clean+" "+a).trim());
+  const L=[
+    ["Akkorde","https://www.ultimate-guitar.com/search.php?search_type=title&value="+qa],
+    ["Akkorde (nur Titel)","https://www.ultimate-guitar.com/search.php?search_type=title&value="+qt],
+    ["Chordify","https://chordify.net/search/"+qa],
+    ["Text","https://genius.com/search?q="+q],
+    ["Spotify","https://open.spotify.com/search/"+q],
+    ["YouTube","https://www.youtube.com/results?search_query="+q]];
+  if(direct){L.unshift(["Akkorde öffnen",direct,1]);L[1][0]="Akkorde suchen"}
+  return L;
+}
+function status(msg,warn){const e=$("#status");e.hidden=!msg;e.textContent=msg||"";e.className="status"+(warn?" warn":"")}
+const chains={};
+function queue(key,fn){chains[key]=(chains[key]||Promise.resolve()).then(fn).catch(()=>status("Speichern hat nicht geklappt. Versuch es gleich nochmal.",true))}
+function saveMeta(id,patch,soft){
+  const k=sid(id); meta[k]=Object.assign({},meta[k],patch); soft?softUpdate(k):render();
+  if(!dbOk) return;
+  const body=Object.assign({},meta[k]);
+  queue("m"+k,()=>db.collection("songmeta").doc(k).set(body));
+}
+function filtered(){
+  const q=F.q.trim().toLowerCase(), a=F.art.trim().toLowerCase();
+  const r=all().filter(s=>{
+    if(q&&!(s.t+" "+s.a).toLowerCase().includes(q))return false;
+    if(a&&!(s.a||"").toLowerCase().includes(a))return false;
+    for(const c of F.cats) if(!(M(s.id).cats||[]).includes(c)) return false;
+    if(F.cat){const g=genreOf(s); if(F.cat==="_none"?g:g!==F.cat)return false}
+    return true});
+  r.sort((x,y)=>x.t.localeCompare(y.t,"de",{sensitivity:"base",ignorePunctuation:true}));
+  return r;
+}
+function tagsHTML(s){
+  const m=M(s.id), g=genreOf(s), tags=[];
+  if(m.key)tags.push('<span class="tag g">Tonart '+esc(m.key)+'</span>');
+  if(g)tags.push('<span class="tag">'+esc(g)+'</span>');
+  (m.cats||[]).forEach(c=>tags.push('<span class="tag g">'+esc(c)+'</span>'));
+  return tags.join("");
+}
+function linksHTML(s){return links(s).map(l=>'<a class="btn'+(l[2]?' solid':'')+'" target="_blank" rel="noopener" href="'+esc(l[1])+'">'+l[0]+'</a>').join("")}
+function noteHTML(s){const m=M(s.id);return m.note?esc(m.note):""}
+function softUpdate(id){
+  const a=document.querySelector('#list [data-id="'+CSS.escape(id)+'"]'),s=byId(id); if(!a||!s)return;
+  a.querySelector('[data-r=tags]').innerHTML=tagsHTML(s);
+  a.querySelector('[data-r=links]').innerHTML=linksHTML(s);
+  const n=a.querySelector('[data-r=note]');n.innerHTML=noteHTML(s);n.hidden=!n.innerHTML;
+}
+function card(s){
+  const m=M(s.id), id=sid(s.id), isOpen=open.has(id);
+  let d="";
+  if(false){
+    d='<div class="detail"><div class="row"><span class="k">Kategorie</span>'+CATS.map(c=>'<button class="chip" data-act="cat" data-n="'+c+'" aria-pressed="'+((m.cats||[]).includes(c))+'">'+c+'</button>').join("")+'</div>'+
+      '<label>Link zur Akkordseite<input data-f="url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://" value="'+esc(m.url||"")+'" maxlength="500"></label>'+
+      '<label>Notiz<textarea data-f="note" rows="2" maxlength="300" placeholder="Zum Beispiel: Mama spielt in G">'+esc(m.note!=null?m.note:(m.chords||""))+'</textarea></label></div>';
+  }
+  const nh=noteHTML(s);
+  return '<article class="card'+(isOpen?" open":"")+'" data-id="'+esc(id)+'"><button class="ttl" type="button" style="width:100%;cursor:default"><b>'+esc(s.t)+'</b><span>'+esc(s.a||"")+'</span></button>'+
+    '<div class="tags" data-r="tags">'+tagsHTML(s)+'</div><div class="links" data-r="links" style="margin-top:10px">'+linksHTML(s)+'</div>'+
+    '<p class="note" data-r="note" style="margin:10px 0 0;color:var(--ink)"'+(nh?"":" hidden")+'>'+nh+'</p>'+
+    '</article>';
+}
+function render(){
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#list .detail")&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){pending=true;return}
+  pending=false;
+  const r=filtered(), part=r.slice(0,shown);
+  $("#count").textContent=r.length+(r.length===1?" Lied":" Lieder");
+  $("#list").innerHTML=part.length?part.map(card).join(""):'<p class="empty">Hier ist nichts. Probier einen anderen Filter.</p>';
+  $("#more").hidden=r.length<=shown;
+  $("#more").textContent="Mehr zeigen ("+(r.length-shown)+" weitere)";
+  const cats=new Set(), arts=new Set();
+  all().forEach(s=>{const g=genreOf(s);if(g)cats.add(g);if(s.a)arts.add(s.a)});
+  const sel=$("#cat"), html='<option value="">Alle Genres</option>'+[...cats].sort((a,b)=>a.localeCompare(b,"de")).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("")+'<option value="_none">Ohne Genre</option>';
+  if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}
+  sel.value=F.cat;
+  const dl=$("#artists"), ah=[...arts].sort((a,b)=>a.localeCompare(b,"de")).map(a=>'<option value="'+esc(a)+'">').join("");
+  if(dl.dataset.h!==ah){dl.innerHTML=ah;dl.dataset.h=ah}
+}
+function pick(){
+  const r=filtered(); if(!r.length){$("#pSong").textContent="Kein Lied gefunden.";$("#pArt").textContent="Die Filter sind zu streng.";$("#pActs").innerHTML="";picked=null;return}
+  let s; do{s=r[Math.floor(Math.random()*r.length)]}while(r.length>1&&picked&&sid(s.id)===picked);
+  picked=sid(s.id);
+  $("#pSong").textContent=s.t; $("#pArt").textContent=s.a||"";
+  $("#pActs").innerHTML=links(s).slice(0,3).map(l=>'<a class="btn solid" target="_blank" rel="noopener" href="'+esc(l[1])+'">'+l[0]+'</a>').join("")+
+    '<button class="btn" data-act="popen">Details</button>';
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act],[data-fcat],#dice,#more,#reset"); if(!t)return;
+  if(t.dataset.fcat){const c=t.dataset.fcat,on=!F.cats.has(c);on?F.cats.add(c):F.cats.delete(c);t.setAttribute("aria-pressed",on);shown=60;render();return}
+  if(t.id==="dice"){pick();return}
+  if(t.id==="more"){shown+=60;render();return}
+  if(t.id==="reset"){F.q="";F.art="";F.cat="";F.cats.clear();document.querySelectorAll("[data-fcat]").forEach(c=>c.setAttribute("aria-pressed","false"));$("#q").value="";$("#art").value="";shown=60;render();return}
+  if(t.dataset.act==="popen"){
+    F.q="";F.art="";F.cat="";F.cats.clear();document.querySelectorAll("[data-fcat]").forEach(c=>c.setAttribute("aria-pressed","false"));$("#q").value="";$("#art").value="";open.add(picked);
+    const idx=filtered().findIndex(s=>sid(s.id)===picked); shown=Math.max(shown,idx+1);render();
+    const c=document.querySelector('[data-id="'+CSS.escape(picked)+'"]'); if(c)c.scrollIntoView({behavior:"smooth",block:"center"});return}
+  const id=t.closest("[data-id]")?.dataset.id; if(!id)return;
+  if(t.dataset.act==="open"){open.has(id)?open.delete(id):open.add(id);render()}
+  else if(t.dataset.act==="cat"){const w=new Set(M(id).cats||[]);const n=t.dataset.n;w.has(n)?w.delete(n):w.add(n);saveMeta(id,{cats:[...w]})}
+});
+let qt;$("#q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;shown=60;render()},120)});
+$("#art").addEventListener("input",e=>{F.art=e.target.value;shown=60;render()});
+$("#cat").addEventListener("change",e=>{F.cat=e.target.value;shown=60;render()});
+$("#list").addEventListener("change",e=>{
+  const f=e.target.dataset&&e.target.dataset.f; if(!f)return;
+  let v=e.target.value.trim();
+  if(f==="url"&&v){
+    if(/\s/.test(v))v="";
+    else if(!/^https?:\/\//i.test(v))v="https://"+v;
+    try{const u=new URL(v);if((u.protocol!=="https:"&&u.protocol!=="http:")||!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname))throw 0;v=u.href}catch(_){e.target.value=M(e.target.closest("[data-id]").dataset.id).url||"";status("Dieser Link ist nicht gültig. Kopier die ganze Adresse der Akkordseite.",true);setTimeout(()=>status(""),5000);return}
+  }
+  saveMeta(e.target.closest("[data-id]").dataset.id,{[f]:v},true);
+});
+$("#list").addEventListener("focusout",()=>{setTimeout(()=>{if(pending)render()},50)});
+$("#fCats").insertAdjacentHTML("beforeend",CATS.map(c=>'<button class="chip" data-fcat="'+c+'" aria-pressed="false">'+c+'</button>').join(""));
+const subs=["Was singen wir heute Abend?","Mama am Klavier, alle am Mikrofon.","Eine Nacht, eine Playlist, kein Plan."];
+$("#sub").textContent=subs[Math.floor(Math.random()*subs.length)];
+function parseCsv(t){
+  const rows=[];let r=[],c="",q=false;
+  if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','){r.push(c);c=""}
+    else if(ch==="\n"){r.push(c);rows.push(r);r=[];c=""}
+    else if(ch!=="\r")c+=ch}
+  if(c!==""||r.length){r.push(c);rows.push(r)}
+  return rows;
+}
+async function getRows(u){
+  const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+  if(!r.ok)throw new Error("http "+r.status);
+  const rows=parseCsv(await r.text());
+  if(!rows.length||!rows[0].some(h=>/^titel$/i.test(h.trim())))throw new Error("kein Tabellenformat");
+  return rows;
+}
+const yes=v=>/^(x|ja|true|wahr|1|✓|✔)$/i.test(String(v||"").trim());
+function fromRows(rows,prefix){
+  const h=rows[0].map(x=>x.trim().toLowerCase()), ix=n=>h.indexOf(n);
+  const cT=ix("titel"),cA=ix("interpret"),cU=Math.max(ix("akkordlink"),ix("link")),cG=ix("genre"),cN=ix("notiz");
+  const out=[];
+  rows.slice(1).forEach((r,n)=>{
+    const t=(r[cT]||"").trim(); if(!t)return;
+    const id=prefix+n, song={id,t,a:(r[cA]||"").trim()};
+    const g=cG>=0?(r[cG]||"").trim():""; if(g)song.c=g;
+    const m={}, cats=CATS.filter(c=>ix(c.toLowerCase())>=0&&yes(r[ix(c.toLowerCase())]));
+    if(cats.length)m.cats=cats;
+    const u=cU>=0?(r[cU]||"").trim():"";
+    if(/^https?:\/\//i.test(u)){try{m.url=new URL(u).href}catch(_){}}
+    const note=cN>=0?(r[cN]||"").trim():""; if(note)m.note=note;
+    out.push({song,m});
+  });
+  return out;
+}
+async function loadAll(){
+  let list=[],fallback=false;
+  if(SHEET_URL){
+    try{list=fromRows(await getRows(SHEET_URL),"s")}catch(e){fallback=true}
+  } else fallback=true;
+  if(fallback){
+    try{const j=await (await fetch("songs.json")).json();list=j.map(song=>({song,m:null}))}
+    catch(e){status("Die Liederliste konnte nicht geladen werden.",true);return}
+    if(SHEET_URL)status("Zeigt den gespeicherten Stand. Die aktuelle Tabelle ist gerade nicht erreichbar. Lade die Seite später neu.");
+  }
+  if(FORM_URL&&!fallback){
+    try{
+      const norm=x=>(x.t+"|"+(x.a||"")).toLowerCase().replace(/\s+/g," ");
+      const have=new Set(list.map(x=>norm(x.song)));
+      fromRows(await getRows(FORM_URL),"f").forEach(x=>{const k=norm(x.song);if(!have.has(k)){have.add(k);list.push(x)}});
+    }catch(e){}
+  }
+  base=list.map(x=>x.song);
+  list.forEach(x=>{if(x.m)meta[sid(x.song.id)]=x.m});
+  render();
+}
+loadAll();
+})();
+</script>
+</body></html>
