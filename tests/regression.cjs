@@ -24,7 +24,7 @@ const emptyForm = csv([["Zeitstempel","Titel","Interpret"]]);
 let browser, server, url;
 before(async () => {
   server = http.createServer((req,res) => {
-    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/styles.css":["styles.css","text/css"], "/data.js":["data.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
+    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/styles.css":["styles.css","text/css"], "/data.js":["data.js","application/javascript"], "/personal.js":["personal.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
     const found = files[new URL(req.url,"http://localhost").pathname];
     if (!found) {res.writeHead(404);res.end();return;}
     res.setHeader("Content-Type", found[1] + "; charset=utf-8");
@@ -274,4 +274,88 @@ test("capture desktop and mobile visual review states",async t=>{
   await p.screenshot({path:path.join(out,"mobile-piano.png"),fullPage:true});
   await p.emulateMedia({colorScheme:"dark"});
   await p.screenshot({path:path.join(out,"mobile-piano-dark.png"),fullPage:true});
+});
+
+test("favorite and ordered evening list persist, filter and remove without affecting repertoire",async t=>{
+  const p=await open(t,{},{width:390,height:844});
+  await search(p,"High Lighthouse Family");
+  await p.locator(".card .fav-toggle").click();
+  assert.equal(await p.locator(".card .fav-toggle").getAttribute("aria-pressed"),"true");
+  await p.locator(".card summary").click();
+  await p.locator(".card").getByRole("button",{name:"+ Abendliste",exact:true}).click();
+  assert.ok(await p.locator(".card").getByRole("button",{name:"✓ In Abendliste",exact:true}).isVisible());
+  await search(p,"Bubbly Colbie Caillat");
+  await p.locator(".card summary").click();
+  await p.locator(".card").getByRole("button",{name:"+ Abendliste",exact:true}).click();
+  await p.locator("#reset").click();
+  await p.locator("#category").selectOption("setlist");
+  assert.deepEqual(await p.locator(".songTitle").allInnerTexts(),["High","Bubbly"]);
+  await p.locator(".card").nth(1).getByRole("button",{name:"Lied nach oben verschieben"}).click();
+  assert.deepEqual(await p.locator(".songTitle").allInnerTexts(),["Bubbly","High"]);
+  await p.reload();await ready(p);
+  await p.locator("#category").selectOption("setlist");
+  assert.deepEqual(await p.locator(".songTitle").allInnerTexts(),["Bubbly","High"]);
+  await p.locator(".card").first().getByRole("button",{name:"Entfernen",exact:true}).click();
+  assert.deepEqual(await p.locator(".songTitle").allInnerTexts(),["High"]);
+  await p.locator("#category").selectOption("favorites");
+  assert.equal(await count(p),1);
+  await p.locator("#dice").click();
+  assert.equal(await text(p,"#pSong"),"High");
+  await p.locator("#reset").click();assert.equal(await count(p),activeCount);
+});
+test("personal details are editable, safely escaped, prioritized and persistent",async t=>{
+  const p=await open(t,{},{width:390,height:844});
+  await search(p,"High Lighthouse Family");
+  await p.locator(".card summary").click();
+  await p.locator(".card").getByRole("button",{name:"Meine Angaben"}).click();
+  assert.ok(await p.locator("#personalDialog").isVisible());
+  await p.locator("#personalNote").fill("<img> Üben");
+  await p.locator("#personalKey").fill("G-Dur");
+  await p.locator("#personalUrl").fill("https://example.com/own");
+  await p.locator("#personalForm button[type=submit]").click();
+  assert.ok(!(await p.locator("#personalDialog").isVisible()));
+  assert.equal(await p.locator(".card .personal-note").innerText(),"<img> Üben");
+  assert.equal(await p.locator(".card .links a").first().innerText(),"Meine Akkorde öffnen");
+  assert.equal(await p.locator(".card .links a").first().getAttribute("href"),"https://example.com/own");
+  assert.ok(await p.locator(".card .links").getByRole("link",{name:"Keyboard-Akkorde öffnen"}).count());
+  await p.reload();await ready(p);await search(p,"Üben");
+  assert.equal(await count(p),1);assert.equal(await text(p,".personal-note"),"<img> Üben");
+  // No injected image, no script URL.
+  assert.equal(await p.locator(".card img").count(),0);
+});
+test("personal backup download and safe import merge, invalid import leaves existing data",async t=>{
+  const p=await open(t,{},{width:390,height:844});
+  await search(p,"High Lighthouse Family");
+  await p.locator(".card .fav-toggle").click();
+  await p.locator("#personalBackup").click();
+  const pending=p.waitForEvent("download");
+  await p.locator("#exportPersonal").click();
+  const dl=await pending;assert.equal(dl.suggestedFilename(),"Silvias-Songbook-Sicherung.json");
+  const exported=JSON.parse(fs.readFileSync(await dl.path(),"utf8"));
+  assert.equal(exported.favorites[0].t,"High");
+  const incoming={version:1,favorites:[{t:"Bubbly",a:"Colbie Caillat"}],setlist:[{t:"High",a:"Lighthouse Family"}],details:[]};
+  await p.locator("#importPersonal").setInputFiles({name:"backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(incoming))});
+  await p.waitForFunction(()=>document.querySelector("#backupFeedback").textContent.includes("Sicherung hinzugefügt"));
+  await p.locator("#importPersonal").setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from('{"version":2}')});
+  await p.waitForFunction(()=>document.querySelector("#backupFeedback").textContent.includes("konnte nicht"));
+  await p.locator("#closeBackup").click();
+  await p.locator("#reset").click();await p.locator("#category").selectOption("favorites");
+  assert.equal(await count(p),2);
+  await p.locator("#category").selectOption("setlist");assert.equal(await count(p),1);
+});
+test("capture personal tools for mobile visual review",async t=>{
+  const out=path.join(root,"test-results","design");fs.mkdirSync(out,{recursive:true});
+  const p=await open(t,{},{width:390,height:844});
+  await search(p,"High Lighthouse Family");await p.locator(".card .fav-toggle").click();
+  await p.locator(".card summary").click();
+  await p.locator(".card").getByRole("button",{name:"+ Abendliste",exact:true}).click();
+  await p.locator(".card").getByRole("button",{name:"Meine Angaben"}).click();
+  await p.locator("#personalNote").fill("Beim nächsten Musikabend ausprobieren.");
+  await p.locator("#personalKey").fill("G-Dur");
+  await p.screenshot({path:path.join(out,"personal-dialog.png")});
+  await p.locator("#personalForm button[type=submit]").click();
+  await search(p,"Bubbly Colbie Caillat");await p.locator(".card summary").click();
+  await p.locator(".card").getByRole("button",{name:"+ Abendliste",exact:true}).click();
+  await p.locator("#reset").click();await p.locator("#category").selectOption("setlist");
+  await p.screenshot({path:path.join(out,"personal-setlist.png"),fullPage:true});
 });

@@ -37,12 +37,12 @@ class El {
   });}
 }
 async function open(config={}, cache=new Map()){
-  const ids=["status","refresh","pick","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub"];
+  const ids=["status","refresh","pick","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub","personalStatus","setlistHint","personalDialog","personalForm","closePersonal","personalSong","personalKey","personalNote","personalUrl","personalError","personalBackup","backupDialog","closeBackup","exportPersonal","importPersonal","backupFeedback"];
   const els=new Map(ids.map(id=>[id,new El(id)]));
   const $=id=>els.get(id);
   const math=Object.create(Math);
   math.random=()=>0.999;
-  const localStorage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v)};
+  const localStorage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>{if(config.failPersonal&&k==="silvias-songbook:personal:v1")throw Error("Storage unavailable");cache.set(k,v);}};
   const fetch=async (url,opts)=>{
     const key=url==="songs.json"?"backup":new URL(url).searchParams.get("gid")==="0"?"main":"form";
     const raw=config[key]===undefined?(key==="backup"?backup:key==="main"?mainCSV:formCSV):config[key];
@@ -56,6 +56,7 @@ async function open(config={}, cache=new Map()){
   });
   vm.runInContext(fs.readFileSync(path.join(root,"repertoire.js"),"utf8"),ctx);
   vm.runInContext(fs.readFileSync(path.join(root,"data.js"),"utf8"),ctx);
+  vm.runInContext(fs.readFileSync(path.join(root,"personal.js"),"utf8"),ctx);
   vm.runInContext(source,ctx);
   const ready=async()=>{for(let i=0;i<200;i++){if(! $("refresh").disabled)return;await new Promise(r=>setTimeout(r,5));}throw new Error("not ready");};
   const pick=()=>$("dice").click();
@@ -249,4 +250,75 @@ test("desktop category shortcut, compact song actions and persistent reading mod
   assert.equal(reload.$("main").getAttribute("data-mode"),"piano");
   reload.$("viewMode").click();
   assert.equal(reload.$("main").getAttribute("data-mode"),"normal");
+});
+
+const P=require("../personal.js");
+const getSong=(title,artist)=>policy.mergeSongs(backup,[]).find(s=>s.t===title&&s.a===artist);
+function cardAction(p,s,act){
+  const btn={dataset:{act},closest:()=>({dataset:{id:s.id}})};
+  p.$("list").events.click({target:{closest:()=>btn}});
+}
+test("personal data validates and merges by canonical identity without replacing existing notes",()=>{
+  const a=getSong("High","Lighthouse Family"), b=getSong("Bubbly","Colbie Caillat");
+  let first=P.toggle(P.empty(),"favorites",a);
+  first=P.toggle(P.toggle(first,"setlist",a),"setlist",b);
+  first=P.saveDetail(first,a,{note:"Meine Notiz",key:"C",url:"https://example.com/own"});
+  let other=P.toggle(P.empty(),"favorites",b);
+  other=P.toggle(P.toggle(other,"setlist",b),"setlist",a);
+  other=P.saveDetail(other,a,{note:"Andere Notiz",key:"G",url:"https://example.com/other"});
+  const combined=P.merge(first,P.parse(JSON.stringify(other)));
+  assert.deepEqual(combined.setlist.map(x=>x.id),[a.id,b.id]);
+  assert.equal(combined.favorites.length,2);
+  assert.equal(P.getDetail(combined,a.id).note,"Meine Notiz");
+  assert.equal(P.parse(JSON.stringify(combined)).details[0].url,"https://example.com/own");
+  assert.throws(()=>P.saveDetail(first,a,{url:"javascript:alert(1)"}));
+  assert.throws(()=>P.parse('{"version":1,"favorites":[],"setlist":[],"details":[{"t":"X","a":"Y","url":"javascript:alert(1)"}]}'));
+  assert.throws(()=>P.parse('{"version":2}'));
+  assert.equal(P.saveDetail(first,a,{note:"",key:"",url:""}).details.length,0);
+});
+test("favorites persist after reload and filter surprise selection",async()=>{
+  const a=getSong("High","Lighthouse Family");
+  const p=await open();p.query("High Lighthouse Family");cardAction(p,a,"favorite");
+  assert.match(p.$("list").innerHTML,/class="fav-toggle" data-act="favorite" aria-pressed="true"/);
+  p.$("reset").click();p.$("category").change("favorites");
+  assert.equal(p.amount(),1);p.pick();assert.equal(p.$("pSong").textContent,"High");
+  const q=await open({},p.cache);q.$("category").change("favorites");assert.equal(q.amount(),1);
+  cardAction(q,a,"favorite");assert.equal(q.amount(),0);assert.match(q.$("list").innerHTML,/Noch keine Favoriten/);
+  q.$("reset").click();assert.equal(q.amount(),activeCount);
+});
+test("evening list keeps insertion order, supports moving and removal, and persists",async()=>{
+  const a=getSong("High","Lighthouse Family"), b=getSong("Bubbly","Colbie Caillat");
+  const p=await open();
+  p.query("High Lighthouse Family");cardAction(p,a,"setlist");
+  p.query("Bubbly Colbie Caillat");cardAction(p,b,"setlist");
+  p.$("reset").click();p.$("category").change("setlist");
+  assert.equal(p.amount(),2);
+  assert.ok(p.$("list").innerHTML.indexOf(">High</h2>")<p.$("list").innerHTML.indexOf(">Bubbly</h2>"));
+  cardAction(p,b,"up");
+  assert.ok(p.$("list").innerHTML.indexOf(">Bubbly</h2>")<p.$("list").innerHTML.indexOf(">High</h2>"));
+  const q=await open({},p.cache);q.$("category").change("setlist");
+  assert.ok(q.$("list").innerHTML.indexOf(">Bubbly</h2>")<q.$("list").innerHTML.indexOf(">High</h2>"));
+  cardAction(q,b,"setlist");assert.equal(q.amount(),1);
+});
+test("own notes, key and safe link override are local, searchable and HTML escaped",async()=>{
+  const a=getSong("High","Lighthouse Family"),p=await open();
+  p.query("High Lighthouse Family");cardAction(p,a,"edit");
+  p.$("personalNote").value="<img> Eigene Übung";
+  p.$("personalKey").value="G-Dur";p.$("personalUrl").value="https://example.com/own";
+  p.$("personalForm").events.submit({preventDefault(){}});
+  p.query("Eigene Übung");assert.equal(p.amount(),1);
+  assert.match(p.$("list").innerHTML,/&lt;img&gt; Eigene Übung/);
+  assert.match(p.$("list").innerHTML,/Meine Tonart G-Dur/);
+  assert.match(p.$("list").innerHTML,/href="https:\/\/example.com\/own">Meine Akkorde öffnen/);
+  const q=await open({},p.cache);q.query("Eigene Übung");assert.equal(q.amount(),1);
+  cardAction(q,a,"edit");q.$("personalUrl").value="javascript:alert(1)";
+  q.$("personalForm").events.submit({preventDefault(){}});
+  assert.equal(q.$("personalError").hidden,false);assert.match(q.$("list").innerHTML,/example.com\/own/);
+});
+test("local personal storage failure warns without pretending save or losing in-session favorite",async()=>{
+  const p=await open({failPersonal:true}), a=getSong("High","Lighthouse Family");
+  p.query("High Lighthouse Family");cardAction(p,a,"favorite");
+  assert.match(p.$("personalStatus").textContent,/nur in dieser Sitzung/);
+  assert.equal(p.cache.has(P.STORAGE_KEY),false);
+  p.$("reset").click();p.$("category").change("favorites");assert.equal(p.amount(),1);
 });

@@ -169,3 +169,41 @@ h2{font:600 1.25rem/1.25 var(--display);letter-spacing:-.015em}
   .app-shell{display:block;padding-top:0}
   .card{break-inside:avoid;border:0;border-bottom:1px solid #ccc;box-shadow:none}
 }
+/* Optional personal tools, stored on the current device. */
+.song-info{position:relative}
+.songTitle{padding-right:47px}
+.fav-toggle{position:absolute;right:0;top:-6px;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font-size:1.67rem;line-height:1;display:grid;place-items:center;padding:0}
+.fav-toggle:hover{background:var(--hover);border-color:var(--line)}
+.fav-toggle[aria-pressed=true]{color:var(--focus)}
+.personal-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
+.personal-actions .btn{flex:1 1 auto;min-height:44px}
+.personal-actions [aria-pressed=true],.pick .acts [aria-pressed=true]{background:var(--active);color:var(--active-ink)}
+.personal-note{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:.9rem}
+.set-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;grid-column:1/-1;padding-top:8px;border-top:1px solid var(--line)}
+.set-controls .btn{font-size:.86rem;min-height:44px;padding-inline:10px}
+.set-position{font-size:.78rem;color:var(--muted);font-weight:700;margin-right:auto}
+.setlist-hint,.personal-status{background:var(--active);color:var(--active-ink);border-radius:9px;padding:9px 12px;margin:0 0 10px;font-size:.88rem;overflow-wrap:anywhere}
+.personal-status.warn{color:var(--warn);background:var(--paper);border:1px solid var(--line)}
+.sync-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dialog{width:min(500px,calc(100% - 24px));max-height:min(85dvh,720px);overflow:auto;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--paper);color:var(--ink);box-shadow:0 15px 70px #0005}
+.dialog::backdrop{background:#0b1912aa}
+.dialog[open]{display:block}
+.dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
+.dialog-heading h2{font-size:1.35rem}
+.dialog-heading .btn{flex:none;padding-inline:10px}
+.dialog form{display:grid;gap:12px}
+.dialog form .dialog-heading{margin:0}
+.dialog label,.import-label{display:grid;gap:5px;font-size:.9rem;font-weight:700;color:var(--muted)}
+.dialog input,.dialog textarea{font:inherit;font-size:1rem;width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
+.dialog input{min-height:44px}
+.dialog textarea{min-height:90px;resize:vertical}
+.dialog-song{font-weight:700;overflow-wrap:anywhere}
+.dialog-note{font-size:.86rem;color:var(--muted)}
+.dialog-error{color:var(--warn);font-size:.9rem;overflow-wrap:anywhere}
+#backupDialog>p,#backupDialog>button,#backupDialog>label{margin-bottom:12px}
+#backupDialog>button{width:100%}
+[data-mode=piano] .personal-note{font-size:1.05rem}
+[data-mode=piano] .fav-toggle{min-height:54px;min-width:54px;font-size:1.85rem}
+[data-mode=piano] .songTitle{padding-right:58px}
+@media(max-width:620px){.sync-actions .btn{padding-inline:9px;font-size:.81rem}.card .fav-toggle{right:-3px}.dialog{padding:15px}.set-controls .btn{flex:1 1 auto}}
+@media print{.fav-toggle,.personal-actions,.set-controls,.personal-status,.setlist-hint{display:none!important}.songTitle{padding-right:0}}

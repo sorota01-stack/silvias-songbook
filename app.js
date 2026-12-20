@@ -1,7 +1,10 @@
 (function () {
   "use strict";
 
-  const {SHEET_URL, FORM_URL, collator, songKey, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows, CATEGORY_FILTERS, categoriesFor, visibleSongs} = globalThis.SongbookData;
+  const {SHEET_URL, FORM_URL, collator, songKey, searchKey, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows, CATEGORY_FILTERS, categoriesFor, visibleSongs} = globalThis.SongbookData;
+  const P = globalThis.SongbookPersonal;
+  const PERSONAL_CATEGORIES = [["favorites","Meine Favoriten"],["setlist","Meine Abendliste"]];
+  const CATEGORIES = [CATEGORY_FILTERS[0],...PERSONAL_CATEGORIES,...CATEGORY_FILTERS.slice(1)];
   const PAGE_SIZE = 60;
   const CACHE_PREFIX = "silvias-songbook:v1:";
   const VIEW_KEY = "silvias-songbook:view-mode";
@@ -13,10 +16,38 @@
   const number = new Intl.NumberFormat("de-CH");
   const dateFormat = new Intl.DateTimeFormat("de-CH", {dateStyle: "short", timeStyle: "short"});
 
-  let songs = [], searchTimer = null, page = 0, picked = null, highlighted = null;
+  let songs = [], songIndex=new Map(), searchTimer = null, page = 0, picked = null, highlighted = null;
   let loading = false, queuedPick = false, loadFailed = false;
   const lastKnown = new Map();
   const filters = {q: "", art: "", category: ""};
+  let personal=P.empty(), editSong=null, storageBlocked=false;
+  const openedDetails=new Set();
+  try {
+    const stored=localStorage.getItem(P.STORAGE_KEY);
+    if(stored)personal=P.parse(stored);
+  } catch(_) {storageBlocked=true;}
+  function personalStatus(message,warn=false) {
+    const el=$("#personalStatus");el.hidden=!message;el.textContent=message||"";
+    el.className="personal-status"+(warn?" warn":"");
+  }
+  if(storageBlocked)personalStatus("Persönliche Daten konnten nicht gelesen werden. Die vorhandene Sicherung wird nicht überschrieben.",true);
+  function savePersonal(next,message) {
+    personal=next;
+    try {
+      if(storageBlocked)throw new Error("Speicher blockiert");
+      localStorage.setItem(P.STORAGE_KEY,JSON.stringify(personal));
+      personalStatus(message||"");
+      return true;
+    } catch(_) {
+      personalStatus("Änderung ist nur in dieser Sitzung verfügbar. Bitte eine Sicherung herunterladen.",true);
+      return false;
+    }
+  }
+  const hasFavorite=s=>P.has(personal,"favorites",s.id);
+  const inSetlist=s=>P.has(personal,"setlist",s.id);
+  const ownDetail=s=>P.getDetail(personal,s.id);
+  const songById=id=>songIndex.get(id);
+  const matchesCategory=(s,id)=>id==="favorites"?hasFavorite(s):id==="setlist"?inSetlist(s):!id||s._categories.includes(id);
 
   function filmOf(s) {
     const note = s.m.note || "";
@@ -25,7 +56,7 @@
     return "";
   }
   function links(s) {
-    const direct = safeURL(s.m.url);
+    const direct = safeURL(s.m.url), own=safeURL(ownDetail(s)?.url);
     const film = filmOf(s), q = enc([s.t, s.a, film].filter(Boolean).join(" "));
     const qt = enc(s.t), qa = q;
     const result = [
@@ -37,28 +68,50 @@
       ["YouTube", "https://www.youtube.com/results?search_query=" + q]
     ];
     if (direct) result.unshift([s.m.linkKeyboard ? "Keyboard-Akkorde öffnen" : "Akkorde öffnen", direct]);
+    if (own) result.unshift(["Meine Akkorde öffnen",own]);
     return result.filter((l,i) => result.findIndex(v => v[1] === l[1]) === i);
   }
   function linkHTML(l, primary=false) {
     return '<a class="btn' + (primary ? ' solid' : '') + '" target="_blank" rel="noopener noreferrer" href="' +
       esc(l[1]) + '">' + esc(l[0]) + '</a>';
   }
+  function favoriteButton(s,compact=true) {
+    const active=hasFavorite(s);
+    return '<button type="button" class="'+(compact?'fav-toggle':'btn')+'" data-act="favorite" aria-pressed="'+active+'" aria-label="'+
+      (active?'Aus Favoriten entfernen':'Als Favorit merken')+'" title="'+(active?'Aus Favoriten entfernen':'Als Favorit merken')+'">'+
+      (active?'★':'☆')+(compact?'':' Favorit')+'</button>';
+  }
+  function setButton(s){
+    const active=inSetlist(s);
+    return '<button type="button" class="btn" data-act="setlist" aria-pressed="'+active+'">'+(active?'✓ In Abendliste':'+ Abendliste')+'</button>';
+  }
   function card(s) {
     const note = (s.m.note || "").split(" · ").filter(x => x !== "Girly Pop" && x !== "Girl Ballads").join(" · "), key = s.m.key || "";
-    const actions = links(s);
+    const actions = links(s), own=ownDetail(s), inList=filters.category==="setlist";
+    const blocked=!!(filters.q||filters.art);
+    const visibleOrder=inList?personal.setlist.filter(x=>songById(x.id)):[];
+    const visiblePosition=inList?visibleOrder.findIndex(x=>x.id===s.id):-1;
+    const setControls=inList?'<div class="set-controls"><span class="set-position">Lied '+(visiblePosition+1)+'</span>'+
+      '<button type="button" class="btn" data-act="up" aria-label="Lied nach oben verschieben"'+(blocked||visiblePosition===0?' disabled':'')+'>↑ Hoch</button>'+
+      '<button type="button" class="btn" data-act="down" aria-label="Lied nach unten verschieben"'+(blocked||visiblePosition===visibleOrder.length-1?' disabled':'')+'>↓ Runter</button>'+
+      '<button type="button" class="btn" data-act="setlist">Entfernen</button></div>':'';
     return '<article class="card' + (highlighted === s.id ? ' open' : '') +
       '" tabindex="-1" data-id="' + esc(s.id) + '">' +
-      '<div class="song-info"><h2 class="songTitle">' + esc(s.t) + '</h2>' +
+      '<div class="song-info"><h2 class="songTitle">' + esc(s.t) + '</h2>' + favoriteButton(s) +
       (s.a ? '<p class="songArtist">' + esc(s.a) + '</p>' : '') +
       (note ? '<p class="songNote">' + esc(note) + '</p>' : '') +
-      (key ? '<div class="tags"><span class="tag">Tonart ' + esc(key) + '</span></div>' : '') +
+      (key||own?.key?'<div class="tags">'+(key?'<span class="tag">Tonart '+esc(key)+'</span>':'')+(own?.key?'<span class="tag">Meine Tonart '+esc(own.key)+'</span>':'')+'</div>':'') +
+      (own?.note?'<p class="personal-note">'+esc(own.note)+'</p>':'')+
       '</div><div class="links">' + linkHTML(actions[0],true) +
-      '<details class="more-links"><summary>Weitere Links</summary><div class="secondary-links">' +
-      actions.slice(1).map(l => linkHTML(l)).join("") + '</div></details></div></article>';
+      '<details class="more-links"'+(openedDetails.has(s.id)?' open':'')+'><summary>Weitere Links</summary><div class="secondary-links">' +
+      actions.slice(1).map(l => linkHTML(l)).join("") + '</div><div class="personal-actions">'+setButton(s)+
+      '<button type="button" class="btn" data-act="edit">Meine Angaben</button></div></details></div>'+setControls+'</article>';
   }
   function filtered() {
     const query = words(filters.q), artist = words(filters.art);
-    return songs.filter(s => matches(query, s._search) && matches(artist, s._artist) && (!filters.category || s._categories.includes(filters.category)));
+    const pool=filters.category==="setlist"?personal.setlist.map(x=>songById(x.id)).filter(Boolean):songs;
+    return pool.filter(s => matches(query, s._search+" "+searchKey([ownDetail(s)?.note,ownDetail(s)?.key].filter(Boolean).join(" "))) &&
+      matches(artist, s._artist) && matchesCategory(s,filters.category));
   }
   function status(message, warn = false) {
     const el = $("#status");
@@ -71,7 +124,7 @@
   }
   function updateCategories() {
     const select = $("#category");
-    const counts = CATEGORY_FILTERS.map(([id,label]) => [id,label,id?songs.filter(s=>s._categories.includes(id)).length:songs.length]);
+    const counts = CATEGORIES.map(([id,label]) => [id,label,songs.filter(s=>matchesCategory(s,id)).length]);
     select.innerHTML = counts.map(([id,label,count]) =>
       '<option value="'+esc(id)+'">'+esc(label)+' ('+number.format(count)+')</option>').join("");
     select.value=filters.category;
@@ -100,6 +153,11 @@
   function render() {
     $("#list").setAttribute("aria-busy", String(loading));
     const results = filtered();
+    const hint=$("#setlistHint"), setView=filters.category==="setlist", favView=filters.category==="favorites";
+    const missing=setView?personal.setlist.filter(x=>!songById(x.id)).length:favView?personal.favorites.filter(x=>!songById(x.id)).length:0;
+    hint.hidden=!(setView||missing);
+    hint.textContent=(setView?(filters.q||filters.art?"Zum Sortieren bitte die Suche zurücksetzen.":"Lieder in der gewünschten Reihenfolge sortieren."):"")+
+      (missing?" "+missing+" gespeicherte Titel sind aktuell nicht im sichtbaren Bestand. Sie bleiben in der Sicherung erhalten.":"");
     page = Math.max(0, Math.min(page, Math.max(0, Math.ceil(results.length/PAGE_SIZE)-1)));
     if (!songs.length && loading) {
       $("#count").textContent = "Lieder werden geladen …";
@@ -116,7 +174,9 @@
     const part = results.slice(page*PAGE_SIZE, (page+1)*PAGE_SIZE);
     $("#count").textContent = number.format(results.length) + (results.length === 1 ? " Lied" : " Lieder");
     $("#list").innerHTML = part.length ? part.map(card).join("") :
-      '<p class="empty">Keine Lieder gefunden. Versuch es mit einem anderen Titel, Interpreten, Film oder Kategorie.</p>';
+      '<p class="empty">'+esc(filters.category==="favorites"&&!personal.favorites.length?"Noch keine Favoriten. Merke ein Lied mit dem Stern.":
+        filters.category==="setlist"&&!personal.setlist.length?"Deine Abendliste ist leer. Füge unter Weitere Links ein Lied hinzu.":
+        "Keine Lieder gefunden. Versuch es mit einem anderen Titel, Interpreten, Film oder Kategorie.")+'</p>';
     $("#pages").hidden = results.length <= PAGE_SIZE;
     $("#prev").disabled = page === 0;
     $("#more").disabled = (page + 1) * PAGE_SIZE >= results.length;
@@ -129,6 +189,7 @@
     filters.q = q;
     filters.art = art;
     filters.category = category;
+    openedDetails.clear();
     syncCategoryButtons();
     page = 0;
     clearSuggestion();
@@ -173,9 +234,100 @@
     if (highlighted) { highlighted = null; render(); }
     $("#pSong").textContent = s.t;
     $("#pArt").textContent = s.a;
-    $("#pActs").innerHTML = linkHTML(links(s)[0],true) +
+    pickActions(s);
+  }
+  function pickActions(s) {
+    $("#pActs").innerHTML = linkHTML(links(s)[0],true) + favoriteButton(s,false) + setButton(s) +
       '<button class="btn" data-act="popen" type="button">In der Liste anzeigen</button>';
   }
+  function focusAction(id,act){
+    const row=[...$("#list").querySelectorAll("[data-id]")].find(e=>e.dataset.id===id);
+    const control=row?.querySelector?.('[data-act="'+act+'"]');
+    if(control&&!control.disabled)control.focus({preventScroll:true});
+    else if(row)row.focus({preventScroll:true});
+    else $("#count").focus({preventScroll:true});
+  }
+  function openDialog(d){if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","");}
+  function closeDialog(d){if(typeof d.close==="function")d.close();else d.removeAttribute?.("open");}
+  function openEditor(s){
+    editSong=s.id;
+    const d=ownDetail(s);
+    $("#personalSong").textContent=[s.t,s.a].filter(Boolean).join(" · ");
+    $("#personalKey").value=d?.key||"";$("#personalNote").value=d?.note||"";$("#personalUrl").value=d?.url||"";
+    $("#personalError").textContent="";$("#personalError").hidden=true;
+    openDialog($("#personalDialog"));
+  }
+  function personalAction(act,s,fromPick=false){
+    if(!s)return;
+    if(act==="edit"){openedDetails.add(s.id);openEditor(s);return;}
+    let next=personal;
+    try {
+      if(act==="favorite")next=P.toggle(personal,"favorites",s);
+      else if(act==="setlist")next=P.toggle(personal,"setlist",s);
+      else if((act==="up"||act==="down")&&filters.category==="setlist"&&!filters.q&&!filters.art){
+        // Move across unavailable titles as well, without removing their references.
+        const order=personal.setlist.filter(x=>songById(x.id));
+        const i=order.findIndex(x=>x.id===s.id), other=order[i+(act==="up"?-1:1)];
+        if(other){
+          const list=[...personal.setlist], a=list.findIndex(x=>x.id===s.id), b=list.findIndex(x=>x.id===other.id);
+          [list[a],list[b]]=[list[b],list[a]];next={...personal,setlist:list};
+        }
+      }
+      else return;
+    }catch(error){personalStatus(error.message,true);return;}
+    if(next===personal)return;
+    if(act==="setlist"&&!fromPick)openedDetails.add(s.id);
+    savePersonal(next,"");
+    updateCategories();render();
+    if(picked){
+      const current=songById(picked);
+      if(!current||!filtered().some(x=>x.id===picked))clearSuggestion();
+      else pickActions(current);
+    }
+    if(fromPick){
+      const btn=$("#pActs").querySelector?.('[data-act="'+act+'"]');btn?.focus?.({preventScroll:true});
+    }else focusAction(s.id,act);
+  }
+  $("#personalForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const s=songById(editSong);if(!s){$("#personalError").hidden=false;$("#personalError").textContent="Das Lied ist derzeit nicht verfügbar.";return;}
+    try {
+      const next=P.saveDetail(personal,s,{key:$("#personalKey").value,note:$("#personalNote").value,url:$("#personalUrl").value});
+      savePersonal(next,"");closeDialog($("#personalDialog"));render();
+      if(picked===s.id)pickActions(s);
+      focusAction(s.id,"edit");
+    } catch(error){$("#personalError").hidden=false;$("#personalError").textContent=error.message;}
+  });
+  $("#closePersonal").addEventListener("click",()=>closeDialog($("#personalDialog")));
+  $("#personalBackup").addEventListener("click",()=>{$("#backupFeedback").hidden=true;openDialog($("#backupDialog"));});
+  $("#closeBackup").addEventListener("click",()=>closeDialog($("#backupDialog")));
+  $("#exportPersonal").addEventListener("click",()=>{
+    const blob=new Blob([JSON.stringify(personal,null,2)+"\n"],{type:"application/json"});
+    const url=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url;a.download="Silvias-Songbook-Sicherung.json";document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  $("#importPersonal").addEventListener("change",async e=>{
+    const file=e.target.files?.[0], feedback=$("#backupFeedback");if(!file)return;
+    try{
+      if(file.size>1_500_000)throw new Error("Die Sicherungsdatei ist zu gross.");
+      const next=P.merge(personal,P.parse(await file.text()));
+      const saved=savePersonal(next,"");updateCategories();render();
+      if(picked&&songById(picked))pickActions(songById(picked));
+      feedback.textContent=saved?"Sicherung hinzugefügt. Bestehende Angaben bleiben erhalten.":"Sicherung nur für diese Sitzung hinzugefügt. Bitte erneut exportieren.";
+    }catch(error){feedback.textContent="Sicherung konnte nicht hinzugefügt werden. "+error.message;}
+    finally{feedback.hidden=false; e.target.value="";}
+  });
+  $("#list").addEventListener("toggle",e=>{
+    if(!e.target.matches?.(".more-links"))return;
+    const id=e.target.closest("[data-id]")?.dataset.id;if(!id)return;
+    if(e.target.open)openedDetails.add(id);else openedDetails.delete(id);
+  },true);
+  $("#list").addEventListener("click",e=>{
+    const control=e.target.closest("[data-act]");if(!control)return;
+    const id=control.closest("[data-id]")?.dataset.id;
+    personalAction(control.dataset.act,songById(id));
+  });
   function scrollTo(el, block = "start") {
     if (!el) return;
     el.focus({preventScroll: true});
@@ -220,7 +372,8 @@
   });
   $("#dice").addEventListener("click", pick);
   $("#pActs").addEventListener("click", e => {
-    if (e.target.closest('[data-act="popen"]')) showPicked();
+    if (e.target.closest('[data-act="popen"]')) {showPicked();return;}
+    const control=e.target.closest("[data-act]");if(control&&picked)personalAction(control.dataset.act,songById(picked),true);
   });
   $("#prev").addEventListener("click", () => {
     flushSearch();
@@ -305,6 +458,7 @@
       const merged = mergeSongs(main?.songs || [], form?.songs || []);
       if (!merged.length) throw new Error("no songs available");
       songs = visibleSongs(merged).map(s=>({...s,_categories:categoriesFor(s)}));
+      songIndex=new Map(songs.map(s=>[s.id,s]));
       updateArtists();
       updateCategories();
       if (picked && !filtered().some(s => s.id === picked)) clearSuggestion();
