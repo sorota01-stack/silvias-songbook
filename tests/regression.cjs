@@ -22,22 +22,29 @@ const mainCSV = csv([["Titel","Interpret","Akkordlink","Genre","Weihnachten","Du
 const formCSV = csv([["Zeitstempel","Titel","Interpret"], ...formSongs.map(s=>["",s.t,s.a])]);
 const emptyForm = csv([["Zeitstempel","Titel","Interpret"]]);
 let browser, server, url;
+let updatedWorker=false, missingAsset=false;
 before(async () => {
   server = http.createServer((req,res) => {
-    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/styles.css":["styles.css","text/css"], "/data.js":["data.js","application/javascript"], "/personal.js":["personal.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
-    const found = files[new URL(req.url,"http://localhost").pathname];
+    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/styles.css":["styles.css","text/css"], "/data.js":["data.js","application/javascript"], "/personal.js":["personal.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"],"/sw.js":["sw.js","application/javascript"],"/manifest.webmanifest":["manifest.webmanifest","application/manifest+json"],"/apple-touch-icon.png":["apple-touch-icon.png","image/png"]};
+    const requestPath = new URL(req.url,"http://localhost").pathname.replace(/^\/silvias-songbook(?=\/)/,"");
+    const found = files[requestPath];
+    if(missingAsset && requestPath==="/data.js"){res.writeHead(503);res.end();return;}
     if (!found) {res.writeHead(404);res.end();return;}
     res.setHeader("Content-Type", found[1] + "; charset=utf-8");
-    res.end(fs.readFileSync(path.join(root,found[0])));
+    if(updatedWorker && requestPath==="/sw.js"){
+      res.end(fs.readFileSync(path.join(root,found[0]),"utf8").replace(/const VERSION = "[^"]+";/, 'const VERSION = "test-release-update";'));
+    } else if(updatedWorker && requestPath==="/index.html"){
+      res.end(fs.readFileSync(path.join(root,found[0]),"utf8").replace("Unser Familienrepertoire","Aktualisiertes Familienrepertoire"));
+    } else res.end(fs.readFileSync(path.join(root,found[0])));
   });
   await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
-  url = "http://127.0.0.1:" + server.address().port;
+  url = "http://127.0.0.1:" + server.address().port + "/silvias-songbook/";
   browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH}: {})});
 });
 after(async () => {if(browser) await browser.close(); if(server) await new Promise(resolve=>server.close(resolve));});
 
 async function open(t, config = {}, viewport = {width:1280,height:800}) {
-  const context = await browser.newContext({viewport});
+  const context = await browser.newContext({viewport,serviceWorkers:"block"});
   t.after(() => context.close());
   const page = await context.newPage();
   const errors = [];
@@ -358,4 +365,81 @@ test("capture personal tools for mobile visual review",async t=>{
   await p.locator(".card").getByRole("button",{name:"+ Abendliste",exact:true}).click();
   await p.locator("#reset").click();await p.locator("#category").selectOption("setlist");
   await p.screenshot({path:path.join(out,"personal-setlist.png"),fullPage:true});
+});
+
+// Real browser offline checks: prior tests intentionally block service workers
+// so the source and failure mocks remain independent from the offline shell.
+async function openOffline(t) {
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow"});
+  t.after(async()=>{updatedWorker=false;missingAsset=false;await context.close();});
+  const p=await context.newPage();
+  const errors=[];p.on("pageerror",e=>errors.push(e.message));
+  t.after(()=>assert.deepEqual(errors,[]));
+  await context.route("https://**/*",r=>r.abort());
+  await p.goto(url);await ready(p);
+  await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});
+  await p.waitForFunction(()=>document.querySelector("#offlineInfo").textContent.includes("Offline-Start gespeichert"));
+  return {context,p};
+}
+test("offline cold reload at repository subpath uses complete packaged catalog and preserves favorites",async t=>{
+  const {context,p}=await openOffline(t);
+  assert.equal(await count(p),activeCount);
+  await search(p,"High Lighthouse Family");
+  await p.locator(".card .fav-toggle").click();
+  await p.locator("#viewMode").click();
+  const entries=await p.evaluate(async()=>{
+    const keys=await caches.keys();const cache=await caches.open(keys.find(k=>k.startsWith("silvias-songbook-shell:")));
+    return (await cache.keys()).map(r=>new URL(r.url).pathname).sort();
+  });
+  assert.equal(entries.length,9);
+  assert.ok(entries.every(x=>x.startsWith("/silvias-songbook/")));
+  assert.ok(entries.includes("/silvias-songbook/songs.json"));
+  await context.setOffline(true);
+  await p.close();
+  const reopened=await context.newPage();
+  await reopened.goto(url);await ready(reopened);
+  assert.equal(await count(reopened),activeCount);
+  assert.match(await text(reopened,"#status"),/Offline.*mitgelieferter Sicherung/);
+  assert.equal(await reopened.locator("#viewMode").getAttribute("aria-pressed"),"true");
+  await reopened.locator("#category").selectOption("favorites");
+  assert.equal(await count(reopened),1);
+  assert.equal(await text(reopened,".songTitle"),"High");
+  await reopened.locator("#dice").click();assert.equal(await text(reopened,"#pSong"),"High");
+  await reopened.locator("#refresh").click();await ready(reopened);
+  assert.equal(await count(reopened),1);
+});
+test("new offline release waits for explicit activation and preserves personal state",async t=>{
+  const {p}=await openOffline(t);
+  await search(p,"High Lighthouse Family");await p.locator(".card .fav-toggle").click();
+  updatedWorker=true;
+  await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update();});
+  await p.waitForFunction(()=>!document.querySelector("#appUpdate").hidden,null,{timeout:20000});
+  assert.equal(await text(p,"#sub"),"Unser Familienrepertoire");
+  await p.locator("#applyUpdate").click();
+  await p.waitForFunction(()=>document.querySelector("#sub").textContent==="Aktualisiertes Familienrepertoire",null,{timeout:20000});
+  await ready(p);
+  await p.locator("#category").selectOption("favorites");
+  assert.equal(await count(p),1);
+  assert.equal(await text(p,".songTitle"),"High");
+  const keys=await p.evaluate(()=>caches.keys());
+  assert.equal(keys.filter(k=>k.startsWith("silvias-songbook-shell:")).length,1);
+  assert.ok(keys.some(k=>k.endsWith("test-release-update")));
+});
+test("incomplete update cannot replace the working offline release",async t=>{
+  const {context,p}=await openOffline(t);
+  updatedWorker=true;missingAsset=true;
+  await p.evaluate(async()=>{
+    const reg=await navigator.serviceWorker.ready;
+    await reg.update();
+    const worker=reg.installing;
+    if(worker && worker.state!=="redundant")await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(Error("update did not fail")),15000);
+      worker.addEventListener("statechange",()=>{if(worker.state==="redundant"){clearTimeout(timeout);resolve();}});
+    });
+  });
+  assert.ok(await p.locator("#appUpdate").isHidden());
+  await context.setOffline(true);
+  await p.reload();await ready(p);
+  assert.equal(await text(p,"#sub"),"Unser Familienrepertoire");
+  assert.equal(await count(p),activeCount);
 });

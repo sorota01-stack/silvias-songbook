@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Songbook">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#234638">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="apple-touch-icon.png">
   <title>Silvias Songbook</title>
@@ -71,6 +72,7 @@
         </div>
       </div>
       <p class="status" id="status" role="status" aria-live="polite">Lieder werden geladen …</p>
+      <div class="personal-status update-banner" id="appUpdate" hidden><span>Neue Songbook-Version bereit.</span><button class="btn" id="applyUpdate" type="button">Version laden</button></div>
       <p class="personal-status" id="personalStatus" role="status" aria-live="polite" hidden></p>
       <p class="setlist-hint" id="setlistHint" hidden></p>
       <div class="list" id="list" aria-busy="true"></div>
@@ -98,6 +100,7 @@
     <p>Favoriten, Abendliste und eigene Angaben werden lokal im Browser gespeichert. Mit einer Sicherung kannst du sie auf ein anderes Gerät übertragen.</p>
     <button class="btn solid" id="exportPersonal" type="button">Sicherung herunterladen</button>
     <label class="import-label" for="importPersonal">Sicherung hinzufügen <input id="importPersonal" type="file" accept=".json,application/json"></label>
+    <p class="dialog-note" id="offlineInfo">Offline-Kopie wird vorbereitet. Externe Akkordlinks, Spotify, YouTube und das Formular benötigen Internet.</p>
     <p class="dialog-note">Beim Hinzufügen werden beide Sammlungen zusammengeführt. Bestehende eigene Angaben werden nicht überschrieben.</p>
     <p class="dialog-error" id="backupFeedback" role="status" aria-live="polite" hidden></p>
   </dialog>

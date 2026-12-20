@@ -37,7 +37,7 @@ class El {
   });}
 }
 async function open(config={}, cache=new Map()){
-  const ids=["status","refresh","pick","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub","personalStatus","setlistHint","personalDialog","personalForm","closePersonal","personalSong","personalKey","personalNote","personalUrl","personalError","personalBackup","backupDialog","closeBackup","exportPersonal","importPersonal","backupFeedback"];
+  const ids=["status","refresh","pick","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub","personalStatus","setlistHint","personalDialog","personalForm","closePersonal","personalSong","personalKey","personalNote","personalUrl","personalError","personalBackup","backupDialog","closeBackup","exportPersonal","importPersonal","backupFeedback","offlineInfo","appUpdate","applyUpdate"];
   const els=new Map(ids.map(id=>[id,new El(id)]));
   const $=id=>els.get(id);
   const math=Object.create(Math);
@@ -52,7 +52,7 @@ async function open(config={}, cache=new Map()){
   };
   const ctx=vm.createContext({
     document:{querySelector:selector=>els.get(selector.slice(1))},window:{matchMedia:()=>({matches:true})},
-    localStorage,fetch,URL,Intl,Math:math,Date,AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms>=3000?20:ms),clearTimeout,encodeURIComponent,console
+    navigator:{onLine:true},isSecureContext:false,localStorage,fetch,URL,Intl,Math:math,Date,AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms>=3000?20:ms),clearTimeout,encodeURIComponent,console
   });
   vm.runInContext(fs.readFileSync(path.join(root,"repertoire.js"),"utf8"),ctx);
   vm.runInContext(fs.readFileSync(path.join(root,"data.js"),"utf8"),ctx);

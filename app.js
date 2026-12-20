@@ -465,7 +465,7 @@
       if (main?.mode === "live" && form?.mode === "live") {
         status("Daten abgerufen: " + dateFormat.format(Math.min(main.at, form.at)) + ".");
       } else {
-        status(labelFor(main, "Liederliste") + " · " + labelFor(form, "Neue Lieder") +
+        status((navigator.onLine === false ? "Offline · " : "") + labelFor(main, "Liederliste") + " · " + labelFor(form, "Neue Lieder") +
           ". Der Stand ist möglicherweise nicht aktuell.", true);
       }
     } catch (_) {
@@ -480,5 +480,53 @@
       if (queuedPick) {queuedPick = false; pick();}
     }
   }
+  // An installed shell stays usable without internet. A new release is activated
+  // only after every packaged file is available; it never clears personal data.
+  async function prepareOffline() {
+    const info = $("#offlineInfo"), banner = $("#appUpdate"), button = $("#applyUpdate");
+    const limit = " Externe Akkordlinks, Spotify, YouTube und das Formular benötigen Internet.";
+    if (!("serviceWorker" in navigator) || !isSecureContext) {
+      info.textContent = "Offline-Start ist in diesem Browser nicht verfügbar." + limit;
+      return;
+    }
+    const sw = navigator.serviceWorker;
+    let wasControlled = !!sw.controller, reloadRequested = false, reloading = false;
+    sw.addEventListener("controllerchange", () => {
+      if ((wasControlled || reloadRequested) && !reloading) {
+        reloading = true;
+        location.reload();
+      } else wasControlled = !!sw.controller;
+    });
+    try {
+      const reg = await sw.register("sw.js", {scope:"./", updateViaCache:"none"});
+      const show = () => {banner.hidden = !reg.waiting || !sw.controller;};
+      show();
+      reg.addEventListener("updatefound", () => {
+        const worker = reg.installing;
+        worker?.addEventListener("statechange", show);
+      });
+      button.addEventListener("click", () => {
+        if (reg.waiting) {
+          reloadRequested = true;
+          button.disabled = true;
+          reg.waiting.postMessage({type:"ACTIVATE_SONGBOOK_UPDATE"});
+        }
+      });
+      const ready = () => {
+        if (sw.controller) info.textContent = "Songbook ist für den Offline-Start gespeichert." + limit;
+        else if (reg.installing?.state === "redundant") info.textContent = "Offline-Kopie konnte nicht gespeichert werden." + limit;
+      };
+      if (reg.active) ready();
+      sw.addEventListener("controllerchange", ready);
+      if (reg.installing) reg.installing.addEventListener("statechange", ready);
+      // Check on return to the app (without requiring a new launch).
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && navigator.onLine) reg.update().catch(()=>{});
+      });
+    } catch (_) {
+      info.textContent = "Offline-Kopie konnte nicht gespeichert werden." + limit;
+    }
+  }
   loadAll();
+  prepareOffline();
 })();

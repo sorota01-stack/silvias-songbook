@@ -207,3 +207,5 @@ h2{font:600 1.25rem/1.25 var(--display);letter-spacing:-.015em}
 [data-mode=piano] .songTitle{padding-right:58px}
 @media(max-width:620px){.sync-actions .btn{padding-inline:9px;font-size:.81rem}.card .fav-toggle{right:-3px}.dialog{padding:15px}.set-controls .btn{flex:1 1 auto}}
 @media print{.fav-toggle,.personal-actions,.set-controls,.personal-status,.setlist-hint{display:none!important}.songTitle{padding-right:0}}
+
+.update-banner:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
