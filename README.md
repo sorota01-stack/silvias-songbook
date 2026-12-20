@@ -3,7 +3,8 @@ Persönliches Familienrepertoire als mobile Web-App. Die veröffentlichte GitHub
 
 ## Entwicklung
 
-- index.html: Oberfläche, Typografie und Layout
+- index.html und styles.css: responsive Oberfläche, Typografie und Layout
+- [Designprüfung](docs/design-review.md): Navigation, Akkordaktionen und grosse Schrift
 - repertoire.js: gezielt geprüfte, reversible Titelkorrekturen und kuratierte Akkordlinks
 - data.js: Datenvalidierung, CSV-Parser, Suche, stabile Song-IDs und Deduplizierung
 - app.js: Browser-Logik, Filter, Zufallsauswahl, Seitennavigation und Synchronisierung
@@ -40,4 +41,4 @@ Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannt
 
 Arbeit erfolgt im Entwicklungsbranch. Erst nach bestandenen Tests und echter iPhone-Abnahme auf main übernehmen. Bei Problemen auf den vorigen main-Commit zurückkehren. Der bestehende Live-Stand wird durch Änderungen am Entwicklungsbranch nicht betroffen.
 
-Stand 20.12.2026: 21/21 direkte Regressionstests bestanden. Chromium-Browser-Suite konnte lokal nicht starten, da in dieser Umgebung das eigentliche Browser-Binary fehlt. Die reale Formular-Ausfüllansicht wurde erfolgreich geöffnet, aber keine Testantwort in die produktive Tabelle geschrieben.
+Stand 20.12.2026: 22/22 direkte Regressionstests bestanden. Chromium-Browser-Suite konnte lokal nicht starten, da in dieser Umgebung das eigentliche Browser-Binary fehlt. Die reale Formular-Ausfüllansicht wurde erfolgreich geöffnet, aber keine Testantwort in die produktive Tabelle geschrieben.

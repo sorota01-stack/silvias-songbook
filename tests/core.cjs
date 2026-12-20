@@ -25,18 +25,19 @@ const escapeFix=s=>s.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;
 class El {
   constructor(id) {this.id=id;this.value="";this.textContent="";this.innerHTML="";this.className="";this.hidden=false;this.disabled=false;this.events={};this.attrs={};this.dataset={};}
   setAttribute(k,v){this.attrs[k]=v;}
+  getAttribute(k){return this.attrs[k]??null;}
   addEventListener(type,fn){this.events[type]=fn;}
   click(){if(!this.disabled)this.events.click?.({target:this});}
   input(value){this.value=value;this.events.input?.({target:this});}
   change(value){this.value=value;this.events.change?.({target:this});}
   focus(){this.focused=true;}
   scrollIntoView(){this.scrolled=true;}
-  querySelectorAll(){return [...this.innerHTML.matchAll(/<article class="([^"]+)" tabindex="-1" data-id="([^"]+)"><h2 class="songTitle">([^<]+)<\/h2>/g)].map(m=>{
+  querySelectorAll(){return [...this.innerHTML.matchAll(/<article class="([^"]+)" tabindex="-1" data-id="([^"]+)"><div class="song-info"><h2 class="songTitle">([^<]+)<\/h2>/g)].map(m=>{
     const e=new El("card");e.dataset.id=escapeFix(m[2]);e.className=m[1];e.textContent=escapeFix(m[3]);return e;
   });}
 }
 async function open(config={}, cache=new Map()){
-  const ids=["status","refresh","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","reset","dice","sub"];
+  const ids=["status","refresh","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub"];
   const els=new Map(ids.map(id=>[id,new El(id)]));
   const $=id=>els.get(id);
   const math=Object.create(Math);
@@ -131,9 +132,9 @@ test("quoted CSV, multiline notes and safe HTML and link output",async()=>{
 });
 test("stable normalized identity across reordered CSV and fallback",async()=>{
   const config={main:csv([["Titel","Interpret"],["Halo","Beyoncé"],["Diane","Cam"]]),form:emptyForm};const p=await open(config);
-  const first=p.$("list").innerHTML.match(/data-id="([^"]+)"><h2 class="songTitle">Halo/)[1];
+  const first=p.$("list").innerHTML.match(/data-id="([^"]+)"><div class="song-info"><h2 class="songTitle">Halo/)[1];
   config.main=csv([["Titel","Interpret"],["Diane","Cam"],["Halo","Beyoncé"]]);await p.refresh();
-  const second=p.$("list").innerHTML.match(/data-id="([^"]+)"><h2 class="songTitle">Halo/)[1];assert.equal(first,second);
+  const second=p.$("list").innerHTML.match(/data-id="([^"]+)"><div class="song-info"><h2 class="songTitle">Halo/)[1];assert.equal(first,second);
 });
 
 test("timeout triggers fallback without indefinite loading",async()=>{
@@ -231,4 +232,21 @@ test("visible categories have counts, combine with search and constrain surprise
   p.query("Leona Lewis");assert.equal(p.amount(),4);
   p.$("reset").click();p.$("category").change("christmas");assert.ok(p.amount()>0);
   p.pick();assert.ok(p.$("pSong").textContent!=="Kein Lied gefunden.");
+});
+
+test("desktop category shortcut, compact song actions and persistent reading mode",async()=>{
+  const p=await open();
+  assert.match(p.$("categoryList").innerHTML,/data-category="mami"/);
+  p.$("categoryList").events.click({target:{closest:()=>({dataset:{category:"mami"}})}});
+  assert.equal(p.amount(),60);
+  p.query("High Lighthouse Family");
+  assert.match(p.$("list").innerHTML,/<details class="more-links"><summary>Weitere Links<\/summary>/);
+  assert.match(p.$("list").innerHTML,/Keyboard-Akkorde öffnen/);
+  p.$("viewMode").click();
+  assert.equal(p.$("main").getAttribute("data-mode"),"piano");
+  const reload=await open({},p.cache);
+  assert.equal(reload.$("viewMode").getAttribute("aria-pressed"),"true");
+  assert.equal(reload.$("main").getAttribute("data-mode"),"piano");
+  reload.$("viewMode").click();
+  assert.equal(reload.$("main").getAttribute("data-mode"),"normal");
 });

@@ -24,7 +24,7 @@ const emptyForm = csv([["Zeitstempel","Titel","Interpret"]]);
 let browser, server, url;
 before(async () => {
   server = http.createServer((req,res) => {
-    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/data.js":["data.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
+    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/styles.css":["styles.css","text/css"], "/data.js":["data.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
     const found = files[new URL(req.url,"http://localhost").pathname];
     if (!found) {res.writeHead(404);res.end();return;}
     res.setHeader("Content-Type", found[1] + "; charset=utf-8");
@@ -218,4 +218,59 @@ test("category dropdown, combined search and archived titles in mobile family vi
   assert.equal(await count(p),activeCount);
   await search(p,"Nina Chuba");assert.equal(await count(p),0);
   await search(p,"Leona Lewis");assert.equal(await count(p),4);
+});
+
+test("desktop category navigation and compact accessible link disclosure",async t=>{
+  const p=await open(t,{},{width:1440,height:900});
+  const button=p.locator('#categoryList button[data-category="mami"]');
+  assert.ok(await button.isVisible());
+  assert.ok(!(await p.locator("#category").isVisible()));
+  await button.click();
+  assert.equal(await button.getAttribute("aria-pressed"),"true");
+  assert.equal(await count(p),60);
+  await search(p,"High Lighthouse Family");
+  const card=p.locator(".card");
+  assert.equal(await card.locator("a:visible").count(),1);
+  assert.ok(await card.getByRole("link",{name:"Keyboard-Akkorde öffnen"}).isVisible());
+  await card.getByText("Weitere Links",{exact:true}).click();
+  assert.ok(await card.getByRole("link",{name:"Spotify",exact:true}).isVisible());
+  assert.ok(await card.getByRole("link",{name:"Text",exact:true}).isVisible());
+  await card.getByText("Weitere Links",{exact:true}).click();
+  assert.equal(await card.locator("a:visible").count(),1);
+  await p.locator("#reset").click();
+  assert.equal(await p.locator('#categoryList button[data-category=""]').getAttribute("aria-pressed"),"true");
+});
+test("large-print mode persists and remains readable with opened links at small widths",async t=>{
+  const p=await open(t,{},{width:320,height:800});
+  await search(p,"Everything I Do I Do It for You");
+  assert.ok(await count(p)>0);
+  const original=await p.locator(".songTitle").first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+  await p.locator("#viewMode").click();
+  assert.equal(await p.locator("#viewMode").getAttribute("aria-pressed"),"true");
+  assert.ok(await p.locator(".songTitle").first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>original);
+  await p.locator(".card").first().getByText("Weitere Links",{exact:true}).click();
+  for(const width of [320,390,430,768,1024]){
+    await p.setViewportSize({width,height:844});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), "overflow at "+width);
+    assert.ok(await p.locator(".card .btn").first().evaluate(e=>e.getBoundingClientRect().height)>=54);
+  }
+  await p.reload();await ready(p);
+  assert.equal(await p.locator("#main").getAttribute("data-mode"),"piano");
+  await p.locator("#viewMode").click();
+  assert.equal(await p.locator("#main").getAttribute("data-mode"),"normal");
+});
+test("capture desktop and mobile visual review states",async t=>{
+  const out=path.join(root,"test-results","design");
+  fs.mkdirSync(out,{recursive:true});
+  const p=await open(t,{},{width:1440,height:900});
+  await p.locator('#categoryList button[data-category="mami"]').click();
+  await p.screenshot({path:path.join(out,"desktop.png")});
+  await p.setViewportSize({width:390,height:844});
+  await p.screenshot({path:path.join(out,"mobile.png")});
+  await search(p,"High Lighthouse Family");
+  await p.locator("#viewMode").click();
+  await p.locator(".card").first().getByText("Weitere Links",{exact:true}).click();
+  await p.screenshot({path:path.join(out,"mobile-piano.png"),fullPage:true});
+  await p.emulateMedia({colorScheme:"dark"});
+  await p.screenshot({path:path.join(out,"mobile-piano-dark.png"),fullPage:true});
 });

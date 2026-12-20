@@ -4,6 +4,7 @@
   const {SHEET_URL, FORM_URL, collator, songKey, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows, CATEGORY_FILTERS, categoriesFor, visibleSongs} = globalThis.SongbookData;
   const PAGE_SIZE = 60;
   const CACHE_PREFIX = "silvias-songbook:v1:";
+  const VIEW_KEY = "silvias-songbook:view-mode";
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -38,20 +39,22 @@
     if (direct) result.unshift([s.m.linkKeyboard ? "Keyboard-Akkorde öffnen" : "Akkorde öffnen", direct]);
     return result.filter((l,i) => result.findIndex(v => v[1] === l[1]) === i);
   }
-  function linksHTML(s, max = Infinity) {
-    return links(s).slice(0, max).map((l, i) =>
-      '<a class="btn' + (i === 0 ? ' solid' : '') + '" target="_blank" rel="noopener noreferrer" href="' +
-      esc(l[1]) + '">' + esc(l[0]) + '</a>').join("");
+  function linkHTML(l, primary=false) {
+    return '<a class="btn' + (primary ? ' solid' : '') + '" target="_blank" rel="noopener noreferrer" href="' +
+      esc(l[1]) + '">' + esc(l[0]) + '</a>';
   }
   function card(s) {
     const note = (s.m.note || "").split(" · ").filter(x => x !== "Girly Pop" && x !== "Girl Ballads").join(" · "), key = s.m.key || "";
+    const actions = links(s);
     return '<article class="card' + (highlighted === s.id ? ' open' : '') +
       '" tabindex="-1" data-id="' + esc(s.id) + '">' +
-      '<h2 class="songTitle">' + esc(s.t) + '</h2>' +
+      '<div class="song-info"><h2 class="songTitle">' + esc(s.t) + '</h2>' +
       (s.a ? '<p class="songArtist">' + esc(s.a) + '</p>' : '') +
       (note ? '<p class="songNote">' + esc(note) + '</p>' : '') +
-      (key ? '<div class="tags"><span class="tag g">Tonart ' + esc(key) + '</span></div>' : '') +
-      '<div class="links">' + linksHTML(s) + '</div></article>';
+      (key ? '<div class="tags"><span class="tag">Tonart ' + esc(key) + '</span></div>' : '') +
+      '</div><div class="links">' + linkHTML(actions[0],true) +
+      '<details class="more-links"><summary>Weitere Links</summary><div class="secondary-links">' +
+      actions.slice(1).map(l => linkHTML(l)).join("") + '</div></details></div></article>';
   }
   function filtered() {
     const query = words(filters.q), artist = words(filters.art);
@@ -68,17 +71,29 @@
   }
   function updateCategories() {
     const select = $("#category");
-    select.innerHTML = CATEGORY_FILTERS.map(([id,label])=>{
-      const count=id?songs.filter(s=>s._categories.includes(id)).length:songs.length;
-      return '<option value="'+esc(id)+'">'+esc(label)+' ('+number.format(count)+')</option>';
-    }).join("");
+    const counts = CATEGORY_FILTERS.map(([id,label]) => [id,label,id?songs.filter(s=>s._categories.includes(id)).length:songs.length]);
+    select.innerHTML = counts.map(([id,label,count]) =>
+      '<option value="'+esc(id)+'">'+esc(label)+' ('+number.format(count)+')</option>').join("");
     select.value=filters.category;
+    $("#categoryList").innerHTML=counts.map(([id,label,count]) =>
+      '<button type="button" data-category="'+esc(id)+'" aria-pressed="'+(id===filters.category)+'"><span>'+
+      esc(label)+'</span><span class="category-number">'+number.format(count)+'</span></button>').join("");
+  }
+  function syncCategoryButtons() {
+    for(const el of $("#categoryList").querySelectorAll("[data-category]")) {
+      el.setAttribute("aria-pressed",String(el.dataset.category===filters.category));
+    }
+  }
+  function setViewMode(enabled,save=false) {
+    $("#main").setAttribute("data-mode",enabled?"piano":"normal");
+    $("#viewMode").setAttribute("aria-pressed",String(enabled));
+    if(save) try {localStorage.setItem(VIEW_KEY,enabled?"piano":"normal");} catch(_) {}
   }
   function clearSuggestion() {
     picked = null;
     highlighted = null;
-    $("#pSong").textContent = "Drück auf den Knopf.";
-    $("#pArt").textContent = "Ein zufälliges Lied aus deiner aktuellen Suche.";
+    $("#pSong").textContent = "Was singen wir heute?";
+    $("#pArt").textContent = "Zufällig aus deiner aktuellen Auswahl.";
     $("#pActs").innerHTML = "";
   }
   function render() {
@@ -113,6 +128,7 @@
     filters.q = q;
     filters.art = art;
     filters.category = category;
+    syncCategoryButtons();
     page = 0;
     clearSuggestion();
     return true;
@@ -152,7 +168,7 @@
     if (highlighted) { highlighted = null; render(); }
     $("#pSong").textContent = s.t;
     $("#pArt").textContent = s.a;
-    $("#pActs").innerHTML = linksHTML(s, 3) +
+    $("#pActs").innerHTML = linkHTML(links(s)[0],true) +
       '<button class="btn" data-act="popen" type="button">In der Liste anzeigen</button>';
   }
   function scrollTo(el, block = "start") {
@@ -179,6 +195,14 @@
   });
   $("#art").addEventListener("input", () => {syncFilters(); flushSearch(); render();});
   $("#category").addEventListener("change", () => {syncFilters(); flushSearch(); render();});
+  $("#categoryList").addEventListener("click", e => {
+    const button=e.target.closest("[data-category]");
+    if(!button)return;
+    $("#category").value=button.dataset.category;
+    syncFilters(); flushSearch(); render();
+  });
+  $("#viewMode").addEventListener("click",()=>setViewMode($("#viewMode").getAttribute("aria-pressed")!=="true",true));
+  try {setViewMode(localStorage.getItem(VIEW_KEY)==="piano");} catch(_) {setViewMode(false);}
   $("#reset").addEventListener("click", () => {
     $("#q").value = $("#art").value = $("#category").value = "";
     clearTimeout(searchTimer);
@@ -203,8 +227,6 @@
   });
   $("#refresh").addEventListener("click", loadAll);
 
-  const subs = ["Was singen wir heute Abend?", "Mama am Klavier, alle am Mikrofon.", "Eine Nacht, eine Playlist, kein Plan."];
-  $("#sub").textContent = subs[Math.floor(Math.random()*subs.length)];
 
   async function fetchBody(url, type, ms) {
     const controller = new AbortController();

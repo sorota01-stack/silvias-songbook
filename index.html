@@ -1,205 +1,85 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Songbook">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="apple-touch-icon.png">
-<title>Silvias Songbook</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..800,0..100,0..1;1,9..144,300..800,0..100,0..1&family=Nunito:wght@400;600;700&display=swap">
-<style>
-html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}
-body{margin:0}
-[hidden]{display:none!important}
-/* Layout: cream songbook page, forest-green masthead, one big "Überrasch uns" card, then a browsable index of tags and cards. */
-:root{
-  --bg:#f6efdf; --surface:#fffaf0; --ink:#1d2f26; --muted:#5d6b61; --forest:#1f3d30; --forest-ink:#f6efdf;
-  --gold:#b08a2e; --gold-soft:#ecd9a4; --sage:#d5e0cc; --line:#e2d7bb; --berry:#9c3d54;
-  --display:"Fraunces",Georgia,serif; --body:"Nunito",system-ui,sans-serif;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#12211a; --surface:#1a3027; --ink:#f1e9d6; --muted:#a9b7ab; --forest:#0c1812; --forest-ink:#f1e9d6;
-  --gold:#d8b45a; --gold-soft:#5b4a1d; --sage:#2a4538; --line:#2e4a3c; --berry:#e08aa0; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12211a; --surface:#1a3027; --ink:#f1e9d6; --muted:#a9b7ab; --forest:#0c1812; --forest-ink:#f1e9d6;
-  --gold:#d8b45a; --gold-soft:#5b4a1d; --sage:#2a4538; --line:#2e4a3c; --berry:#e08aa0; color-scheme:dark}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
-  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-button,input,select,textarea{font:inherit;color:inherit}
-a{color:inherit}
-.wrap{max-width:1040px;margin:0 auto;min-width:0}
-header.mast{background:var(--forest);color:var(--forest-ink);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));
-  padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-left,0px)) 34px;
-  margin-top:calc(-1*env(safe-area-inset-top,0px));position:relative;overflow:hidden}
-.mast .wrap{position:relative}
-.eyebrow{font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-soft);margin:0 0 6px}
-h1{font-family:var(--display);font-variation-settings:"SOFT" 100,"WONK" 1;font-weight:600;font-size:clamp(2.2rem,7vw,4rem);line-height:1;margin:0;text-wrap:balance}
-h1 em{font-style:italic;color:var(--gold-soft);font-weight:400}
-.sub{margin:10px 0 0;max-width:34em;opacity:.9}
-.mast svg.squig{position:absolute;right:-10px;top:-6px;width:min(46vw,300px);opacity:.9;pointer-events:none}
-.tabs{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap}
-.tab{background:transparent;border:1.5px solid color-mix(in srgb,var(--forest-ink) 40%,transparent);color:var(--forest-ink);border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:700}
-.tab[aria-selected="true"]{background:var(--gold-soft);border-color:var(--gold-soft);color:#2a2008}
-.tab .n{font-weight:600;opacity:.75;margin-left:4px}
-main{padding-block:24px 60px}
-.pick{background:var(--surface);border:2px dashed var(--gold);border-radius:28px 12px 28px 12px;padding:22px;margin-bottom:26px;display:grid;gap:14px;
-  grid-template-columns:1fr auto;align-items:center}
-.pick .lbl{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0}
-.pick .song{font-family:var(--display);font-variation-settings:"SOFT" 100;font-size:clamp(1.5rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 2px;text-wrap:balance}
-.pick .art{color:var(--muted);margin:0}
-.pick .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.dice{background:var(--forest);color:var(--forest-ink);border:0;border-radius:50%;width:104px;height:104px;font-family:var(--display);font-weight:700;font-size:1rem;line-height:1.1;cursor:pointer;
-  box-shadow:0 0 0 4px var(--gold-soft);transform:rotate(-6deg);transition:transform .25s}
-.dice:hover{transform:rotate(6deg) scale(1.05)}
-.dice:active{transform:rotate(-14deg) scale(.96)}
-@media (max-width:560px){.pick{grid-template-columns:1fr}.dice{width:auto;height:auto;border-radius:999px;padding:12px 20px;transform:none}}
-.btn{border:1.5px solid var(--forest);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.9rem;text-decoration:none;display:inline-block}
-.btn.solid{background:var(--forest);color:var(--forest-ink)}
-.btn:hover{background:var(--sage);color:var(--ink)}
-.btn.solid:hover{background:var(--forest);filter:brightness(1.2);color:var(--forest-ink)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.filters{display:grid;gap:12px;margin-bottom:18px}
-.search{width:100%;padding:13px 18px;border-radius:999px;border:2px solid var(--line);background:var(--surface);font-size:1.05rem}
-.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
-.row .k{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
-.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:600;font-size:.88rem}
-.chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--forest-ink)}
-select{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;max-width:100%}
-.count{color:var(--muted);margin:0 0 12px}
-.list{display:grid;gap:10px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
-.card.open{border-color:var(--gold);box-shadow:0 6px 22px -12px var(--forest)}
-.top{display:flex;gap:10px;align-items:flex-start}
-.fav{background:none;border:0;cursor:pointer;padding:2px;line-height:0;margin-top:2px}
-.fav svg{width:24px;height:24px;stroke:var(--gold);stroke-width:1.6;fill:none}
-.fav[aria-pressed="true"] svg{fill:var(--gold)}
-.ttl{flex:1;min-width:0;background:none;border:0;text-align:left;cursor:pointer;padding:0}
-.ttl b{font-family:var(--display);font-variation-settings:"SOFT" 100;font-size:1.15rem;font-weight:600;display:block;overflow-wrap:anywhere}
-.ttl span{color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
-.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
-.tag{font-size:.72rem;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--sage);color:var(--ink)}
-.tag.g{background:var(--gold-soft);color:var(--ink)}
-.tag.w{background:transparent;border:1px dashed var(--berry);color:var(--berry)}
-.add{background:var(--forest);color:var(--forest-ink);border:0;border-radius:999px;font-weight:700;padding:6px 12px;cursor:pointer;font-size:.85rem;white-space:nowrap}
-.add[aria-pressed="true"]{background:var(--gold-soft);color:#2a2008}
-.detail{margin-top:12px;padding-top:12px;border-top:1px dotted var(--line);display:grid;gap:12px}
-.links{display:flex;gap:6px;flex-wrap:wrap}
-.fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-label{display:grid;gap:3px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:0}
-label input,label textarea{font-size:1rem;letter-spacing:0;text-transform:none;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 10px;width:100%;min-width:0}
-.more{display:block;margin:18px auto 0}
-.empty{text-align:center;padding:40px 10px;color:var(--muted);font-family:var(--display);font-size:1.2rem}
-.set{counter-reset:s;display:grid;gap:8px;padding:0;list-style:none;margin:0}
-.set li{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
-.set li::before{counter-increment:s;content:counter(s);font-family:var(--display);font-size:1.5rem;color:var(--gold);width:1.8em;text-align:center;flex:none}
-.set .t{flex:1;min-width:0}.set .t b{display:block;overflow-wrap:anywhere}.set .t span{color:var(--muted);font-size:.9rem}
-.mini{border:1.5px solid var(--line);background:transparent;border-radius:8px;width:32px;height:32px;cursor:pointer}
-form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(--gold);border-radius:20px;padding:20px;max-width:620px}
-.note{font-size:.88rem;color:var(--muted)}
-.status{font-size:.85rem;color:var(--muted);margin:0 0 14px}
-.status.warn{color:var(--berry)}
-.noprint{}
-@media (prefers-reduced-motion:reduce){.dice{transition:none}}
-
-/* Compact, readable song index. */
-.songTitle{font-family:var(--display);font-variation-settings:"SOFT" 100;font-size:1.25rem;font-weight:600;line-height:1.23;overflow-wrap:anywhere;margin:0}
-.songArtist{color:var(--muted);font-size:.95rem;margin:3px 0 0;overflow-wrap:anywhere}
-.songNote{color:var(--muted);font-size:.86rem;margin:4px 0 0;overflow-wrap:anywhere}
-.tags:empty{display:none}
-.card{padding:15px 17px}
-.card .links{margin-top:11px;gap:6px 8px}
-.card .links .btn{min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border-color:var(--line);font-size:.86rem}
-.card .links .btn.solid{border-color:var(--forest)}
-.filters .row{flex-wrap:nowrap;gap:8px}
-.filters .row .search{min-width:0!important}
-.filters .row #reset{min-height:40px;white-space:nowrap}
-@media(max-width:380px){.card{padding:12px}.card .links .btn{font-size:.8rem;padding:5px 10px}.filters .row #reset{padding-inline:10px}}
-
-/* Synchronisierung und begrenzte Seitennavigation */
-.filters,.list{grid-template-columns:minmax(0,1fr);min-width:0}
-.filters .row,.sync-actions,.pick>div{min-width:0}
-.filters .row #art{width:0!important;min-width:0!important;max-width:100%}
-.search{max-width:100%}
-.pick{grid-template-columns:minmax(0,1fr) auto}
-.pick .song{overflow-wrap:anywhere}
-@media(max-width:560px){.pick{grid-template-columns:minmax(0,1fr)}}
-.sync-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
-.sync-row .status{margin:0;flex:1;min-width:160px}
-.sync-actions{display:flex;gap:6px;flex-wrap:wrap}
-.sync-actions .btn{display:inline-flex;align-items:center;justify-content:center}
-@media(max-width:600px){.sync-row{flex-direction:column;align-items:stretch}.sync-actions{width:100%}.sync-actions .btn{flex:1}}
-.sync-btn{flex:none;font-size:.82rem;min-height:44px;border-color:var(--line)}
-button:disabled{opacity:.55;cursor:default}
-.pages{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:22px auto 0;max-width:520px}
-.pages .btn{min-height:44px;min-width:84px}
-#pageLabel{font-size:.85rem;color:var(--muted);text-align:center}
-#count:focus{outline:none}
-.card.open{outline:2px solid var(--gold);outline-offset:2px;scroll-margin-block:16px}
-.card .links .btn{min-height:44px}
-@media(max-width:380px){.sync-row{align-items:flex-start}.sync-btn{padding-inline:9px}.pages .btn{min-width:70px;padding-inline:9px}}
-.category-filter{display:grid;gap:5px;min-width:0}
-.category-filter label{font-size:.83rem;letter-spacing:0;text-transform:none;font-weight:700}
-.category-filter select{width:100%;min-width:0;min-height:48px;border:2px solid var(--line);border-radius:16px;padding:10px 16px;background:var(--surface);font-size:1rem;font-weight:700;text-overflow:ellipsis}
-</style>
-
-</head><body>
-<header class="mast">
-  <svg class="squig" viewBox="0 0 300 140" fill="none" stroke="var(--gold-soft)" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-    <path d="M10 100 C60 40 90 150 140 90 S220 20 290 70" />
-    <path d="M10 120 C60 60 90 170 140 110 S220 40 290 90" opacity=".5"/>
-    <circle cx="214" cy="38" r="6" fill="var(--gold-soft)"/><path d="M220 38 V6 l16 6" />
-    <circle cx="60" cy="46" r="5" fill="var(--gold-soft)"/><path d="M65 46 V18" />
-  </svg>
-  <div class="wrap">
-    <p class="eyebrow">Familienrepertoire</p>
-    <h1>Silvias <em>Songbook</em></h1>
-    <p class="sub" id="sub">Was singen wir heute Abend?</p>
-  </div>
-</header>
-
-<main class="wrap">
-  <div class="sync-row">
-    <p class="status" id="status" role="status" aria-live="polite">Lieder werden geladen …</p>
-    <div class="sync-actions">
-      <button class="btn sync-btn" id="refresh" type="button">Aktualisieren</button>
-      <a class="btn solid sync-btn" id="addSong" href="https://docs.google.com/forms/d/e/1FAIpQLScfVo7UVBEmzzL40SzroaZPHAVjv4PwZM-bE4Vd0r8psJmymA/viewform" target="_blank" rel="noopener noreferrer">+ Lied hinzufügen</a>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Songbook">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#234638">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="apple-touch-icon.png">
+  <title>Silvias Songbook</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..800,0..100,0..1;1,9..144,300..800,0..100,0..1&family=Nunito:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <div class="brand">
+        <p class="eyebrow" id="sub">Unser Familienrepertoire</p>
+        <h1>Silvias <em>Songbook</em></h1>
+      </div>
+      <a class="btn add-song" id="addSong" href="https://docs.google.com/forms/d/e/1FAIpQLScfVo7UVBEmzzL40SzroaZPHAVjv4PwZM-bE4Vd0r8psJmymA/viewform" target="_blank" rel="noopener noreferrer">+ Lied hinzufügen</a>
     </div>
-  </div>
-  <div class="pick" id="pick" aria-live="polite">
-    <div>
-      <p class="lbl">Vorschlag</p>
-      <p class="song" id="pSong">Drück auf den Knopf.</p>
-      <p class="art" id="pArt">Ein zufälliges Lied aus deiner aktuellen Suche.</p>
-      <div class="acts" id="pActs"></div>
-    </div>
-    <button class="dice" id="dice" type="button">Überrasch uns</button>
-  </div>
-  <div class="filters">
-    <div class="category-filter">
-      <label for="category">Kategorie</label>
-      <select id="category" aria-label="Kategorie"><option value="">Alle Lieder</option></select>
-    </div>
-    <input class="search" id="q" type="search" placeholder="Titel, Interpret, Film oder Kategorie" aria-label="Suchen" autocomplete="off">
-    <div class="row">
-      <input class="search" style="width:auto;flex:1;min-width:180px;padding:8px 16px;font-size:1rem" id="art" list="artists" placeholder="Interpret wählen" aria-label="Interpret">
-      <datalist id="artists"></datalist>
-      <button class="chip" id="reset" type="button">Zurücksetzen</button>
-    </div>
-  </div>
-  <p class="count" id="count" role="status" aria-live="polite" tabindex="-1"></p>
-  <div class="list" id="list" aria-busy="true"></div>
-  <nav id="pages" class="pages" aria-label="Seitennavigation" hidden>
-    <button class="btn" id="prev" type="button">Zurück</button>
-    <span id="pageLabel"></span>
-    <button class="btn" id="more" type="button">Weiter</button>
-  </nav>
-
-</main>
-
-<script src="repertoire.js" defer></script>
-<script src="data.js" defer></script>
-<script src="app.js" defer></script>
-</body></html>
+  </header>
+  <main class="wrap app-shell" id="main">
+    <section class="search-panel" aria-label="Lied finden">
+      <div class="search-heading">
+        <h2>Lied finden</h2>
+        <button class="btn view-toggle" id="viewMode" type="button" aria-pressed="false"><span aria-hidden="true" class="aa">Aa</span> Grosse Schrift</button>
+      </div>
+      <div class="search-fields">
+        <label class="search-field" for="q">Suche
+          <input class="search" id="q" type="search" placeholder="Titel, Interpret oder Film" aria-label="Suchen" autocomplete="off">
+        </label>
+        <label class="artist-field" for="art">Interpret
+          <input class="search" id="art" list="artists" placeholder="Alle Interpreten" aria-label="Interpret">
+        </label>
+        <datalist id="artists"></datalist>
+        <button class="btn reset" id="reset" type="button">Zurücksetzen</button>
+      </div>
+    </section>
+    <aside class="category-panel" aria-label="Repertoire-Kategorien">
+      <div class="category-mobile">
+        <label for="category">Kategorie</label>
+        <select id="category" aria-label="Kategorie"><option value="">Alle Lieder</option></select>
+      </div>
+      <div class="category-desktop">
+        <h2>Kategorien</h2>
+        <nav id="categoryList" aria-label="Kategorien">
+          <button type="button" data-category="" aria-pressed="true">Alle Lieder</button>
+        </nav>
+      </div>
+    </aside>
+    <section class="content" aria-label="Lieder">
+      <section class="pick" id="pick" aria-label="Liedvorschlag">
+        <div class="pick-copy" aria-live="polite">
+          <p class="pick-label">Liedvorschlag</p>
+          <p class="song" id="pSong">Was singen wir heute?</p>
+          <p class="art" id="pArt">Zufällig aus deiner aktuellen Auswahl.</p>
+          <div class="acts" id="pActs"></div>
+        </div>
+        <button class="btn dice" id="dice" type="button">Überrasch uns</button>
+      </section>
+      <div class="results-header">
+        <p class="count" id="count" role="status" aria-live="polite" tabindex="-1"></p>
+        <div class="sync-actions">
+          <button class="btn sync-btn" id="refresh" type="button">Aktualisieren</button>
+        </div>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">Lieder werden geladen …</p>
+      <div class="list" id="list" aria-busy="true"></div>
+      <nav id="pages" class="pages" aria-label="Seitennavigation" hidden>
+        <button class="btn" id="prev" type="button">Zurück</button>
+        <span id="pageLabel"></span>
+        <button class="btn" id="more" type="button">Weiter</button>
+      </nav>
+    </section>
+  </main>
+  <script src="repertoire.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
