@@ -9634,6 +9634,485 @@
     }
   },
   {
+    "id": "s1310",
+    "t": "Another One Bites the Dust",
+    "a": "Queen"
+  },
+  {
+    "id": "s1311",
+    "t": "Fat Bottomed Girls",
+    "a": "Queen"
+  },
+  {
+    "id": "s1312",
+    "t": "Bicycle Race",
+    "a": "Queen"
+  },
+  {
+    "id": "s1313",
+    "t": "You're My Best Friend",
+    "a": "Queen"
+  },
+  {
+    "id": "s1314",
+    "t": "Save Me",
+    "a": "Queen"
+  },
+  {
+    "id": "s1315",
+    "t": "Now I'm Here",
+    "a": "Queen"
+  },
+  {
+    "id": "s1316",
+    "t": "Good Old-Fashioned Lover Boy",
+    "a": "Queen"
+  },
+  {
+    "id": "s1317",
+    "t": "Play the Game",
+    "a": "Queen"
+  },
+  {
+    "id": "s1318",
+    "t": "Flash",
+    "a": "Queen"
+  },
+  {
+    "id": "s1319",
+    "t": "Seven Seas of Rhye",
+    "a": "Queen"
+  },
+  {
+    "id": "s1320",
+    "t": "We Will Rock You",
+    "a": "Queen"
+  },
+  {
+    "id": "s1321",
+    "t": "A Kind of Magic",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1322",
+    "t": "Radio Ga Ga",
+    "a": "Queen"
+  },
+  {
+    "id": "s1323",
+    "t": "I Want It All",
+    "a": "Queen"
+  },
+  {
+    "id": "s1324",
+    "t": "Innuendo",
+    "a": "Queen"
+  },
+  {
+    "id": "s1325",
+    "t": "It's a Hard Life",
+    "a": "Queen"
+  },
+  {
+    "id": "s1326",
+    "t": "Breakthru",
+    "a": "Queen"
+  },
+  {
+    "id": "s1327",
+    "t": "Who Wants to Live Forever",
+    "a": "Queen"
+  },
+  {
+    "id": "s1328",
+    "t": "Headlong",
+    "a": "Queen"
+  },
+  {
+    "id": "s1329",
+    "t": "The Miracle",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1330",
+    "t": "I'm Going Slightly Mad",
+    "a": "Queen"
+  },
+  {
+    "id": "s1331",
+    "t": "The Invisible Man",
+    "a": "Queen"
+  },
+  {
+    "id": "s1332",
+    "t": "Hammer to Fall",
+    "a": "Queen"
+  },
+  {
+    "id": "s1333",
+    "t": "Friends Will Be Friends",
+    "a": "Queen"
+  },
+  {
+    "id": "s1334",
+    "t": "One Vision",
+    "a": "Queen"
+  },
+  {
+    "id": "s1335",
+    "t": "Too Much Love Will Kill You",
+    "a": "Queen"
+  },
+  {
+    "id": "s1336",
+    "t": "You Don't Fool Me",
+    "a": "Queen"
+  },
+  {
+    "id": "s1337",
+    "t": "Heaven for Everyone",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1338",
+    "t": "Las Palabras de Amor (The Words of Love)",
+    "a": "Queen"
+  },
+  {
+    "id": "s1339",
+    "t": "Let Me Live",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1340",
+    "t": "Princes of the Universe",
+    "a": "Queen"
+  },
+  {
+    "id": "s1341",
+    "t": "No-One But You (Only the Good Die Young)",
+    "a": "Queen"
+  },
+  {
+    "id": "s1342",
+    "t": "These Are the Days of Our Lives",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1343",
+    "t": "Thank God It's Christmas",
+    "a": "Queen",
+    "m": {
+      "cats": [
+        "Weihnachten"
+      ],
+      "note": "Weihnachten · Queen For The Holidays · Original 1984 · Neufassung 2026: Thank God It's Christmas… Again!"
+    }
+  },
+  {
+    "id": "s1344",
+    "t": "A Winter's Tale",
+    "a": "Queen",
+    "m": {
+      "cats": [
+        "Weihnachten"
+      ],
+      "note": "Weihnachten · Queen For The Holidays · Made in Heaven"
+    }
+  },
+  {
+    "id": "s1345",
+    "t": "Teo Torriatte (Let Us Cling Together)",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1346",
+    "t": "It's a Beautiful Day",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1347",
+    "t": "All God's People",
+    "a": "Queen",
+    "m": {
+      "note": "Weihnachten · Queen For The Holidays · Festliche Auswahl"
+    }
+  },
+  {
+    "id": "s1348",
+    "t": "Spread Your Wings",
+    "a": "Queen"
+  },
+  {
+    "id": "s1349",
+    "t": "'39",
+    "a": "Queen"
+  },
+  {
+    "id": "s1350",
+    "t": "Is This the World We Created...?",
+    "a": "Queen"
+  },
+  {
+    "id": "s1351",
+    "t": "You Take My Breath Away",
+    "a": "Queen"
+  },
+  {
+    "id": "s1352",
+    "t": "The Millionaire Waltz",
+    "a": "Queen"
+  },
+  {
+    "id": "s1353",
+    "t": "Some Day One Day",
+    "a": "Queen"
+  },
+  {
+    "id": "s1354",
+    "t": "The Prophet's Song",
+    "a": "Queen"
+  },
+  {
+    "id": "s1355",
+    "t": "Lily of the Valley",
+    "a": "Queen"
+  },
+  {
+    "id": "s1356",
+    "t": "Nevermore",
+    "a": "Queen"
+  },
+  {
+    "id": "s1357",
+    "t": "My Melancholy Blues",
+    "a": "Queen"
+  },
+  {
+    "id": "s1358",
+    "t": "Seaside Rendezvous",
+    "a": "Queen"
+  },
+  {
+    "id": "s1359",
+    "t": "Made in Heaven",
+    "a": "Queen"
+  },
+  {
+    "id": "s1360",
+    "t": "Mother Love",
+    "a": "Queen"
+  },
+  {
+    "id": "s1361",
+    "t": "I Was Born to Love You",
+    "a": "Queen"
+  },
+  {
+    "id": "s1362",
+    "t": "Keep Yourself Alive",
+    "a": "Queen"
+  },
+  {
+    "id": "s1363",
+    "t": "Stone Cold Crazy",
+    "a": "Queen"
+  },
+  {
+    "id": "s1364",
+    "t": "Tie Your Mother Down",
+    "a": "Queen"
+  },
+  {
+    "id": "s1365",
+    "t": "Death on Two Legs (Dedicated to...)",
+    "a": "Queen"
+  },
+  {
+    "id": "s1366",
+    "t": "Barcelona",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1367",
+    "t": "La Japonaise",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1368",
+    "t": "The Fallen Priest",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1369",
+    "t": "Ensueño",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1370",
+    "t": "The Golden Boy",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1371",
+    "t": "Guide Me Home",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1372",
+    "t": "How Can I Go On",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "cats": [
+        "Duette"
+      ],
+      "note": "Queen · Barcelona (1988)"
+    }
+  },
+  {
+    "id": "s1373",
+    "t": "Overture Piccante",
+    "a": "Freddie Mercury & Montserrat Caballé",
+    "m": {
+      "note": "Queen · Barcelona (1988) · Medley"
+    }
+  },
+  {
+    "id": "s1374",
+    "t": "Living on My Own",
+    "a": "Freddie Mercury",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1375",
+    "t": "The Great Pretender",
+    "a": "Freddie Mercury",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1376",
+    "t": "Love Kills",
+    "a": "Freddie Mercury",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1377",
+    "t": "In My Defence",
+    "a": "Freddie Mercury",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1378",
+    "t": "Time Waits for No One",
+    "a": "Freddie Mercury",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1379",
+    "t": "Mr. Bad Guy",
+    "a": "Freddie Mercury",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1380",
+    "t": "Driven by You",
+    "a": "Brian May",
+    "m": {
+      "note": "Queen · Solo"
+    }
+  },
+  {
+    "id": "s1381",
+    "t": "One Beautiful Christmas Day",
+    "a": "Kerry Ellis feat. Brian May",
+    "m": {
+      "cats": [
+        "Weihnachten"
+      ],
+      "note": "Weihnachten · Queen · Brian May"
+    }
+  },
+  {
+    "id": "s1382",
+    "t": "Praise Your Name",
+    "a": "Talia Dean feat. Brian May",
+    "m": {
+      "cats": [
+        "Weihnachten"
+      ],
+      "note": "Weihnachten · Queen · Brian May"
+    }
+  },
+  {
     "id": "f1",
     "t": "Diane",
     "a": "Cam"
