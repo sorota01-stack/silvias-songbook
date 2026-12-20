@@ -19,7 +19,7 @@ const emptyForm = csv([["Zeitstempel","Titel","Interpret"]]);
 let browser, server, url;
 before(async () => {
   server = http.createServer((req,res) => {
-    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/data.js":["data.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
+    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/data.js":["data.js","application/javascript"], "/repertoire.js":["repertoire.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
     const found = files[new URL(req.url,"http://localhost").pathname];
     if (!found) {res.writeHead(404);res.end();return;}
     res.setHeader("Content-Type", found[1] + "; charset=utf-8");
@@ -182,4 +182,20 @@ test("CSV quoted commas, double quotes and unsafe link sanitization",async t=>{
   assert.equal(await text(p,".songTitle"),'Song, "Title"');
   assert.equal(await p.locator('a[href^="javascript:"]').count(),0);
   assert.match(await text(p,".songNote"),/line1\s+line2/);
+});
+
+test("reviewed repertoire remains intact and curated keyboard links are primary",async t=>{
+  const p=await open(t,{},{width:390,height:844});
+  await search(p,"Mami");
+  assert.equal(await count(p),60);
+  await search(p,"High Lighthouse Family");
+  assert.equal(await count(p),1);
+  assert.equal(await p.locator(".card .links a").first().innerText(),"Keyboard-Akkorde öffnen");
+  assert.match(await p.locator(".card .links a").first().getAttribute("href"),/e-chords\.com\/keyboards\/lighthouse-family\/high$/);
+  await search(p,"Every Time You See Me Smile");
+  assert.equal(await p.locator(".card .links a").first().innerText(),"Akkorde suchen");
+  await search(p,"Gloria Gaynor 1978");
+  assert.equal(await p.locator(".songTitle").innerText(),"I Will Survive (1978)");
+  await search(p,"Earth Wind Fire");
+  assert.ok((await p.locator(".card .links a").first().getAttribute("href")).includes("Earth%2C%20Wind%20%26%20Fire"));
 });

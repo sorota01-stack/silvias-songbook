@@ -19,14 +19,14 @@
 
   function filmOf(s) {
     const note = s.m.note || "";
-    return note.startsWith("Disney · ") ? note.slice(9).replace(/\s*\(.*\)$/, "") : "";
+    if (note.startsWith("Disney · ")) return note.slice(9).replace(/\s*\(.*\)$/, "");
+    if (note.includes("Musical · ABBA · Mamma Mia!")) return "Mamma Mia!";
+    return "";
   }
   function links(s) {
     const direct = safeURL(s.m.url);
-    const a = s.a.split(/ & |, | feat\.? /i)[0];
-    const clean = s.t.replace(/\s*[\(\[][^\)\]]*[\)\]]\s*/g, " ").trim() || s.t;
     const film = filmOf(s), q = enc([s.t, s.a, film].filter(Boolean).join(" "));
-    const qt = enc(clean), qa = enc([clean, a, film].filter(Boolean).join(" "));
+    const qt = enc(s.t), qa = q;
     const result = [
       ["Akkorde suchen", "https://www.google.com/search?q=" + qa + "%20chords%20lyrics"],
       ["Akkorde (nur Titel)", "https://www.google.com/search?q=" + qt + "%20chords%20lyrics"],
@@ -35,7 +35,7 @@
       ["Spotify", "https://open.spotify.com/search/" + q],
       ["YouTube", "https://www.youtube.com/results?search_query=" + q]
     ];
-    if (direct) result.unshift(["Akkorde öffnen", direct]);
+    if (direct) result.unshift([s.m.linkKeyboard ? "Keyboard-Akkorde öffnen" : "Akkorde öffnen", direct]);
     return result.filter((l,i) => result.findIndex(v => v[1] === l[1]) === i);
   }
   function linksHTML(s, max = Infinity) {
@@ -92,7 +92,7 @@
     const part = results.slice(page*PAGE_SIZE, (page+1)*PAGE_SIZE);
     $("#count").textContent = number.format(results.length) + (results.length === 1 ? " Lied" : " Lieder");
     $("#list").innerHTML = part.length ? part.map(card).join("") :
-      '<p class="empty">Keine Lieder gefunden. Versuch es mit einem anderen Titel, Interpreten oder Film.</p>';
+      '<p class="empty">Keine Lieder gefunden. Versuch es mit einem anderen Titel, Interpreten, Film oder Kategorie.</p>';
     $("#pages").hidden = results.length <= PAGE_SIZE;
     $("#prev").disabled = page === 0;
     $("#more").disabled = (page + 1) * PAGE_SIZE >= results.length;

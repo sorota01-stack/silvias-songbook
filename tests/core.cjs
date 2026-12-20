@@ -48,6 +48,7 @@ async function open(config={}, cache=new Map()){
     document:{querySelector:selector=>els.get(selector.slice(1))},window:{matchMedia:()=>({matches:true})},
     localStorage,fetch,URL,Intl,Math:math,Date,AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms>=3000?20:ms),clearTimeout,encodeURIComponent,console
   });
+  vm.runInContext(fs.readFileSync(path.join(root,"repertoire.js"),"utf8"),ctx);
   vm.runInContext(fs.readFileSync(path.join(root,"data.js"),"utf8"),ctx);
   vm.runInContext(source,ctx);
   const ready=async()=>{for(let i=0;i<200;i++){if(! $("refresh").disabled)return;await new Promise(r=>setTimeout(r,5));}throw new Error("not ready");};
@@ -147,4 +148,54 @@ test("snapshot generator verifies both sources and preserves all current reperto
   assert.throws(()=>buildSnapshot(mainCSV,"malformed"));
   const smaller=buildSnapshot(csv([["Titel","Interpret"],["Halo","Beyoncé"]]),emptyForm);
   assert.ok(compareSnapshot(backup,smaller).removed.length>0);
+});
+
+test("reviewed corrections are reversible, idempotent and never merge repertoire versions",()=>{
+  const d=require("../data.js"), manifest=require("../repertoire.js");
+  const corrected=backup.map(d.cleanSong);
+  assert.equal(new Set(corrected.map(d.songKey)).size,backup.length);
+  for(const r of manifest.corrections){
+    const original=backup.find(s=>s.t===r.t && s.a===r.a);
+    assert.ok(original,r.t);
+    const s=d.cleanSong(original);
+    assert.equal(s.t,r.title);
+    assert.equal(s.m.originalTitle,r.t);
+    assert.deepEqual(d.cleanSong(s),s);
+  }
+  const survive=corrected.filter(s=>s.a==="Gloria Gaynor" && s.t.startsWith("I Will Survive"));
+  assert.equal(survive.length,2);
+  assert.ok(survive.some(s=>s.t==="I Will Survive (1978)" && s.m.originalArtist==="I Will Survive"));
+  assert.equal(corrected.find(s=>s.t==="Franziska").a,"");
+  assert.equal(d.canonicalArtist("TOTO"),"Toto");
+  assert.equal(d.canonicalArtist("Earth Wind & Fire"),"Earth, Wind & Fire");
+  assert.equal(d.canonicalArtist("SAM SMITH"),"Sam Smith");
+  assert.equal(d.canonicalArtist("LaBelle"),"Labelle");
+  assert.equal(d.canonicalArtist("constructor"),"constructor");
+});
+test("exact title/artist curated links cover 59 of 60 Mami titles and respect submitted links",()=>{
+  const d=require("../data.js"), manifest=require("../repertoire.js");
+  const mami=d.mergeSongs(backup,[]).filter(s=>/Playlist:.*Mami/.test(s.m.note||""));
+  assert.equal(mami.length,60);
+  assert.equal(manifest.chordLinks.length,59);
+  assert.equal(mami.filter(s=>s.m.linkSource==="curated").length,59);
+  assert.deepEqual(mami.filter(s=>!s.m.url).map(s=>s.t),["Every Time You See Me Smile"]);
+  assert.equal(mami.filter(s=>s.m.linkKeyboard).length,manifest.chordLinks.filter(s=>s.keyboard).length);
+  const example=backup.find(s=>s.t==="Dixie Flyer" && s.a==="Randy Newman");
+  const supplied={...example,m:{...example.m,url:"https://example.com/chords"}};
+  assert.equal(d.cleanSong(supplied).m.url,"https://example.com/chords");
+  assert.equal(d.mergeSongs([example],[supplied])[0].m.url,"https://example.com/chords");
+  assert.ok(!d.mergeSongs([example],[supplied])[0].m.linkSource);
+  assert.deepEqual(d.cleanSong(d.cleanSong(example)),d.cleanSong(example));
+  assert.equal(d.cleanSong({t:"Dixie Flyer",a:"Different Artist"}).m.url,undefined);
+});
+test("search includes categories, originals and playlist; chord query keeps full title and artist",async()=>{
+  const p=await open();
+  p.query("Mami");assert.equal(p.amount(),60);
+  p.query("No Women No Cry");assert.equal(p.amount(),1);assert.match(p.$("list").innerHTML,/No Woman, No Cry/);
+  p.query("Gloria Gaynor 1978");assert.equal(p.amount(),1);assert.match(p.$("list").innerHTML,/I Will Survive \(1978\)/);
+  p.query("Earth Wind Fire");assert.ok(p.amount()>=4);
+  assert.match(p.$("list").innerHTML,/Earth%2C%20Wind%20%26%20Fire/);
+  p.query("Weihnachten");assert.ok(p.amount()>0);
+  p.query("Every Time You See Me Smile");assert.equal(p.amount(),1);assert.doesNotMatch(p.$("list").innerHTML,/Akkorde öffnen/);
+  p.query("High Lighthouse Family");assert.equal(p.amount(),1);assert.match(p.$("list").innerHTML,/Keyboard-Akkorde öffnen/);
 });

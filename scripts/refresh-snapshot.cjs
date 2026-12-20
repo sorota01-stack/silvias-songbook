@@ -1,7 +1,7 @@
 // Read-only towards Google Sheets. Only the local songs.json is replaced after validation.
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const {SHEET_URL, FORM_URL, fromRows, parseCsv, songKey, mergeSongs} = require("../data.js");
+const {SHEET_URL, FORM_URL, fromRows, parseCsv, songKey, cleanSong, mergeSongs} = require("../data.js");
 
 function buildSnapshot(mainCsv, formCsv) {
   const main = fromRows(parseCsv(mainCsv), "main");
@@ -12,9 +12,10 @@ function buildSnapshot(mainCsv, formCsv) {
   }));
 }
 function compareSnapshot(oldSongs, nextSongs) {
-  const nextKeys = new Set(nextSongs.map(songKey));
+  const key = s => songKey(cleanSong(s));
+  const nextKeys = new Set(nextSongs.map(key));
   return {previous:oldSongs.length, next:nextSongs.length,
-    removed:oldSongs.filter(song=>!nextKeys.has(songKey(song))).map(({t,a})=>({t,a}))};
+    removed:oldSongs.filter(song=>!nextKeys.has(key(song))).map(({t,a})=>({t,a}))};
 }
 async function getCsv(url) {
   const response = await fetch(url + "&t=" + Date.now(), {cache:"no-store", signal:AbortSignal.timeout(10000)});

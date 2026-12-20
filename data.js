@@ -1,9 +1,9 @@
 // Shared pure data logic for the web app, snapshot tool and regression tests.
 (function(root, factory) {
-  const api = factory();
+  const api = factory(typeof module === "object" && module.exports ? require("./repertoire.js") : root.SongbookRepertoire);
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SongbookData = api;
-})(globalThis, function() {
+})(globalThis, function(repertoire) {
   "use strict";
   // The published CSV endpoints already used by the original Songbook.
   const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRSv4c-Qo5AwtRygAOCRXboFAxyuhtQvNM4TeuxzIs7xV6rIHL66gDcEwIn42WlnRqmAqlMm2m7Tuu5/pub?gid=0&single=true&output=csv";
@@ -21,9 +21,14 @@
   };
   const canonicalArtist = value => {
     const a = String(value ?? "").trim().replace(/\s+/g, " ");
-    return /^cam$/i.test(a) ? "Cam" : a;
+    const names = {"cam":"Cam", "toto":"Toto", "earth wind fire":"Earth, Wind & Fire", "sam smith":"Sam Smith", "labelle":"Labelle"};
+    const k = searchKey(a);
+    return Object.hasOwn(names, k) ? names[k] : a;
   };
   const songKey = song => searchKey(song.t) + "|" + searchKey(aliases(song.a));
+  const rawKey = (t, a) => searchKey(t) + "|" + searchKey(a);
+  const corrections = new Map(repertoire.corrections.map(c => [rawKey(c.t, c.a), c]));
+  const chordLinks = new Map(repertoire.chordLinks.map(c => [rawKey(c.t, canonicalArtist(c.a)), c]));
   const songId = song => "song-" + enc(songKey(song));
   const words = value => searchKey(value).split(/\s+/).filter(Boolean);
   const matches = (tokens, haystack) => tokens.every(token => haystack.includes(token));
@@ -36,16 +41,28 @@
   };
   function cleanSong(value) {
     if (!value || typeof value.t !== "string" || !value.t.trim()) return null;
-    const t = value.t.trim(), a = canonicalArtist(value.a);
+    const rawTitle = value.t.trim(), rawArtist = String(value.a ?? "").trim();
+    const correction = corrections.get(rawKey(rawTitle, rawArtist));
+    const t = correction?.title || rawTitle, a = canonicalArtist(correction?.artist ?? rawArtist);
     const song = {id: songId({t, a}), t, a};
     if (typeof value.c === "string" && value.c.trim()) song.c = value.c.trim();
     const meta = value.m && typeof value.m === "object" ? value.m : {};
     song.m = {};
+    const originalTitle = typeof meta.originalTitle === "string" ? meta.originalTitle : rawTitle;
+    const originalArtist = typeof meta.originalArtist === "string" ? meta.originalArtist : rawArtist;
+    if (originalTitle !== t) song.m.originalTitle = originalTitle;
+    if (originalArtist !== a) song.m.originalArtist = originalArtist;
     if (typeof meta.note === "string" && meta.note.trim()) song.m.note = meta.note.trim();
     if (typeof meta.key === "string" && meta.key.trim()) song.m.key = meta.key.trim();
     if (Array.isArray(meta.cats)) song.m.cats = meta.cats.filter(c => CATS.includes(c));
-    const url = safeURL(meta.url);
+    const url = meta.linkSource === "curated" ? "" : safeURL(meta.url);
+    const curated = chordLinks.get(rawKey(t, a));
     if (url) song.m.url = url;
+    else if (curated && safeURL(curated.url)) {
+      song.m.url = safeURL(curated.url);
+      song.m.linkSource = "curated";
+      if (curated.keyboard) song.m.linkKeyboard = true;
+    }
     return song;
   }
   function mergeSongs(main, form) {
@@ -58,12 +75,18 @@
       if (!map.has(key)) map.set(key, s);
       else {
         const prev = map.get(key);
+        const submitted = [prev.m, s.m].find(m => m.url && m.linkSource !== "curated");
         prev.m = {...s.m, ...prev.m};
+        if (submitted) {
+          prev.m.url = submitted.url;
+          delete prev.m.linkSource;
+          delete prev.m.linkKeyboard;
+        }
         if (!prev.c && s.c) prev.c = s.c;
       }
     }
     return [...map.values()].sort((a, b) => collator.compare(a.t, b.t) || collator.compare(a.a, b.a))
-      .map(s => ({...s, _artist: searchKey(aliases(s.a)), _search: searchKey([s.t, aliases(s.a), s.m.note || ""].join(" "))}));
+      .map(s => ({...s, _artist: searchKey(aliases(s.a)), _search: searchKey([s.t, aliases(s.a), s.m.originalTitle, s.m.originalArtist, s.c, ...(s.m.cats || []), s.m.note].filter(Boolean).join(" "))}));
   }
   function parseCsv(text) {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);

@@ -4,6 +4,7 @@ Persönliches Familienrepertoire als mobile Web-App. Die veröffentlichte GitHub
 ## Entwicklung
 
 - index.html: Oberfläche, Typografie und Layout
+- repertoire.js: gezielt geprüfte, reversible Titelkorrekturen und kuratierte Akkordlinks
 - data.js: Datenvalidierung, CSV-Parser, Suche, stabile Song-IDs und Deduplizierung
 - app.js: Browser-Logik, Filter, Zufallsauswahl, Seitennavigation und Synchronisierung
 - songs.json: mitgelieferte Repertoiresicherung (unverändert im Stabilisierungsschritt)
@@ -29,7 +30,7 @@ Ein neues Lied kann im bestehenden Google-Formular hinzugefügt werden. Anschlie
 - Anschliessend die Änderung von songs.json begutachten und committen. Keine automatische Löschung von Tabellenzeilen.
 - Die Sicherung wird noch nicht zeitgesteuert aktualisiert; eine regelmässige kontrollierte Aktualisierung ist vor Release notwendig.
 
-Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannter Aliasregeln), nicht auf der Tabellenzeile. Bewusst unterschiedliche Aufnahmen und Versionen können im Repertoire bleiben. Die Datenphase soll ähnliche Titel separat prüfen.
+Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannter Aliasregeln), nicht auf der Tabellenzeile. Bewusst unterschiedliche Aufnahmen und Versionen können im Repertoire bleiben. Die Datenphase prüft ähnliche Titel separat; unklare Versionen werden bewusst nicht zusammengeführt. Ergebnisse und Quellen: [Repertoire-Audit](docs/repertoire-review.md).
 
 **Privatheit:** GitHub-Pages, Repertoire-CSV und das verlinkte Antwortformular sind öffentlich zugänglich. Nur bewusst öffentliche Musikdaten erfassen; keine vertraulichen Angaben. Der Formulareditor bleibt unverlinkt. Das Formular verwendet die bestehenden Berechtigungen, die nicht geändert wurden.
 
@@ -39,4 +40,4 @@ Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannt
 
 Arbeit erfolgt im Entwicklungsbranch. Erst nach bestandenen Tests und echter iPhone-Abnahme auf main übernehmen. Bei Problemen auf den vorigen main-Commit zurückkehren. Der bestehende Live-Stand wird durch Änderungen am Entwicklungsbranch nicht betroffen.
 
-Stand 20.12.2026: 16/16 direkte Regressionstests bestanden. Chromium-Browser-Suite konnte lokal nicht starten, da in dieser Umgebung das eigentliche Browser-Binary fehlt. Die reale Formular-Ausfüllansicht wurde erfolgreich geöffnet, aber keine Testantwort in die produktive Tabelle geschrieben.
+Stand 20.12.2026: 19/19 direkte Regressionstests bestanden. Chromium-Browser-Suite konnte lokal nicht starten, da in dieser Umgebung das eigentliche Browser-Binary fehlt. Die reale Formular-Ausfüllansicht wurde erfolgreich geöffnet, aber keine Testantwort in die produktive Tabelle geschrieben.
