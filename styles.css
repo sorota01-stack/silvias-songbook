@@ -43,6 +43,7 @@ h2{font:600 1.25rem/1.25 var(--display);letter-spacing:-.015em}
 .btn.solid:hover,.dice:hover{filter:brightness(1.13);background:var(--action)}
 .btn.add-song{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);white-space:nowrap}
 .btn.add-song:hover{filter:brightness(1.07)}
+.add-compact{display:none}
 .app-shell{display:grid;grid-template-columns:minmax(230px,265px) minmax(0,1fr);grid-template-areas:"search search" "category content";gap:22px 24px;padding-block:25px 60px;align-items:start}
 .search-panel{grid-area:search;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:17px 20px 20px;min-width:0}
 .search-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -86,7 +87,7 @@ h2{font:600 1.25rem/1.25 var(--display);letter-spacing:-.015em}
 .songNote{color:var(--muted);font-size:.83rem;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .tag{display:inline-block;background:var(--active);color:var(--active-ink);border-radius:6px;padding:2px 8px;font-size:.8rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
-.links{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;align-items:flex-start;min-width:0;max-width:260px}
+.links{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;align-items:flex-start;min-width:0;max-width:390px}
 .links .btn{font-size:.89rem;min-height:44px;max-width:100%}
 .more-links{max-width:100%;min-width:0}
 .more-links:not([open]){flex:none}
@@ -115,27 +116,35 @@ h2{font:600 1.25rem/1.25 var(--display);letter-spacing:-.015em}
   .category-desktop{display:none}
   .category-mobile{display:grid;gap:5px}
   .category-mobile select{background:var(--paper);font-weight:700;text-overflow:ellipsis}
-  .links{max-width:260px}
+  .links{max-width:310px}
 }
 @media(max-width:620px){
   .wrap{padding-inline:max(14px,env(safe-area-inset-left,0px)) max(14px,env(safe-area-inset-right,0px))}
-  .mast-inner{gap:12px;padding-block:17px 18px;flex-wrap:wrap}
-  .brand{width:100%}
+  .mast-inner{gap:8px;padding-block:14px 16px;flex-wrap:nowrap}
+  .brand{flex:1;min-width:0}
   .eyebrow{font-size:.77rem}
-  h1{font-size:2.15rem}
-  .add-song{min-height:44px}
+  h1{font-size:clamp(1.74rem,7.6vw,2.12rem)}
+  .add-song{min-height:44px;padding-inline:11px;flex:none}
+  .add-full{display:none}
+  .add-compact{display:inline}
   .search-panel{padding:13px}
-  .search-heading{margin-bottom:10px}
+  .search-heading{margin-bottom:8px}
   .search-heading h2{font-size:1.1rem}
   .view-toggle{font-size:.82rem;padding-inline:9px}
-  .search-fields{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .search-fields{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  .search-fields .field-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .search-field{grid-column:1/-1}
   .search,select{min-height:48px}
   .reset{padding-inline:10px}
-  .pick{padding:13px 13px;gap:10px;align-items:stretch;flex-direction:column}
-  .pick .song{font-size:1.35rem}
-  .pick .art{font-size:.9rem}
-  .dice{min-height:46px;align-self:stretch}
+  .pick{padding:12px;gap:8px;align-items:center;flex-direction:row;flex-wrap:wrap}
+  .pick-copy{flex:1 1 135px}
+  .pick .song{font-size:1.25rem}
+  .pick .art{font-size:.87rem}
+  .pick[data-state=idle] .art{display:none}
+  .dice{min-height:46px;padding-inline:12px}
+  .pick[data-state=song],.pick[data-state=notice]{flex-direction:column;align-items:stretch}
+  .pick[data-state=song] .pick-copy,.pick[data-state=notice] .pick-copy{flex:none}
+  .pick[data-state=song] .dice,.pick[data-state=notice] .dice{align-self:stretch}
   .results-header{margin-top:12px}
   .card{grid-template-columns:minmax(0,1fr);padding:13px;gap:11px}
   .songTitle{font-size:1.25rem}
@@ -147,7 +156,7 @@ h2{font:600 1.25rem/1.25 var(--display);letter-spacing:-.015em}
 }
 @media(max-width:345px){
   .wrap{padding-inline:11px}
-  h1{font-size:1.95rem}
+  h1{font-size:1.72rem}
   .view-toggle{font-size:.78rem}
   .aa{display:none}
   .links .btn,.more-links summary{font-size:.82rem;padding-inline:8px}

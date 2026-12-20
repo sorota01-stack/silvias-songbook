@@ -266,6 +266,7 @@ test("capture desktop and mobile visual review states",async t=>{
   await p.locator('#categoryList button[data-category="mami"]').click();
   await p.screenshot({path:path.join(out,"desktop.png")});
   await p.setViewportSize({width:390,height:844});
+  assert.ok(await p.locator(".card .btn").first().evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight), "first chord action must be visible without scrolling at 390×844");
   await p.screenshot({path:path.join(out,"mobile.png")});
   await search(p,"High Lighthouse Family");
   await p.locator("#viewMode").click();

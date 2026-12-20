@@ -37,7 +37,7 @@ class El {
   });}
 }
 async function open(config={}, cache=new Map()){
-  const ids=["status","refresh","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub"];
+  const ids=["status","refresh","pick","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","categoryList","viewMode","main","reset","dice","sub"];
   const els=new Map(ids.map(id=>[id,new El(id)]));
   const $=id=>els.get(id);
   const math=Object.create(Math);

@@ -21,7 +21,7 @@
         <p class="eyebrow" id="sub">Unser Familienrepertoire</p>
         <h1>Silvias <em>Songbook</em></h1>
       </div>
-      <a class="btn add-song" id="addSong" href="https://docs.google.com/forms/d/e/1FAIpQLScfVo7UVBEmzzL40SzroaZPHAVjv4PwZM-bE4Vd0r8psJmymA/viewform" target="_blank" rel="noopener noreferrer">+ Lied hinzufügen</a>
+      <a class="btn add-song" id="addSong" href="https://docs.google.com/forms/d/e/1FAIpQLScfVo7UVBEmzzL40SzroaZPHAVjv4PwZM-bE4Vd0r8psJmymA/viewform" target="_blank" rel="noopener noreferrer" aria-label="Lied hinzufügen"><span class="add-full">+ Lied hinzufügen</span><span class="add-compact" aria-hidden="true">+ Lied</span></a>
     </div>
   </header>
   <main class="wrap app-shell" id="main">
@@ -31,10 +31,10 @@
         <button class="btn view-toggle" id="viewMode" type="button" aria-pressed="false"><span aria-hidden="true" class="aa">Aa</span> Grosse Schrift</button>
       </div>
       <div class="search-fields">
-        <label class="search-field" for="q">Suche
+        <label class="search-field" for="q"><span class="field-label">Suche</span>
           <input class="search" id="q" type="search" placeholder="Titel, Interpret oder Film" aria-label="Suchen" autocomplete="off">
         </label>
-        <label class="artist-field" for="art">Interpret
+        <label class="artist-field" for="art"><span class="field-label">Interpret</span>
           <input class="search" id="art" list="artists" placeholder="Alle Interpreten" aria-label="Interpret">
         </label>
         <datalist id="artists"></datalist>
@@ -54,7 +54,7 @@
       </div>
     </aside>
     <section class="content" aria-label="Lieder">
-      <section class="pick" id="pick" aria-label="Liedvorschlag">
+      <section class="pick" id="pick" data-state="idle" aria-label="Liedvorschlag">
         <div class="pick-copy" aria-live="polite">
           <p class="pick-label">Liedvorschlag</p>
           <p class="song" id="pSong">Was singen wir heute?</p>

@@ -90,6 +90,7 @@
     if(save) try {localStorage.setItem(VIEW_KEY,enabled?"piano":"normal");} catch(_) {}
   }
   function clearSuggestion() {
+    $("#pick").setAttribute("data-state","idle");
     picked = null;
     highlighted = null;
     $("#pSong").textContent = "Was singen wir heute?";
@@ -144,12 +145,14 @@
     flushSearch();
     if (loading && !songs.length) {
       queuedPick = true;
+      $("#pick").setAttribute("data-state","notice");
       $("#pSong").textContent = "Lieder werden geladen …";
       $("#pArt").textContent = "Dein Vorschlag erscheint gleich.";
       $("#pActs").innerHTML = "";
       return;
     }
     if (loadFailed && !songs.length) {
+      $("#pick").setAttribute("data-state","notice");
       $("#pSong").textContent = "Lieder konnten nicht geladen werden.";
       $("#pArt").textContent = "Bitte aktualisiere die Liederliste.";
       $("#pActs").innerHTML = "";
@@ -158,6 +161,7 @@
     const results = filtered();
     if (!results.length) {
       clearSuggestion();
+      $("#pick").setAttribute("data-state","notice");
       $("#pSong").textContent = "Kein Lied gefunden.";
       $("#pArt").textContent = "Versuch es mit einem anderen Suchbegriff.";
       return;
@@ -165,6 +169,7 @@
     const alternatives = results.length > 1 ? results.filter(s => s.id !== picked) : results;
     const s = alternatives[Math.floor(Math.random() * alternatives.length)];
     picked = s.id;
+    $("#pick").setAttribute("data-state","song");
     if (highlighted) { highlighted = null; render(); }
     $("#pSong").textContent = s.t;
     $("#pArt").textContent = s.a;
