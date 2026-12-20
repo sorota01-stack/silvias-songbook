@@ -1,0 +1,17 @@
+{
+  "name": "silvias-songbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Repertoire-App mit Google-Sheets-Anbindung",
+  "scripts": {
+    "test": "node --test tests/core.cjs",
+    "test:browser": "node --test tests/regression.cjs",
+    "backup:check": "node scripts/refresh-snapshot.cjs --dry-run",
+    "backup": "node scripts/refresh-snapshot.cjs",
+    "offline:version": "node scripts/version-offline.cjs",
+    "offline:check": "node scripts/version-offline.cjs --check"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
