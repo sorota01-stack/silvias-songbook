@@ -399,7 +399,7 @@ test("offline cold reload at repository subpath uses complete packaged catalog a
   const reopened=await context.newPage();
   await reopened.goto(url);await ready(reopened);
   assert.equal(await count(reopened),activeCount);
-  assert.match(await text(reopened,"#status"),/Offline.*mitgelieferter Sicherung/);
+  assert.match(await text(reopened,"#status"),/(Offline|Keine Live-Verbindung).*mitgelieferter Sicherung/);
   assert.equal(await reopened.locator("#viewMode").getAttribute("aria-pressed"),"true");
   await reopened.locator("#category").selectOption("favorites");
   assert.equal(await count(reopened),1);

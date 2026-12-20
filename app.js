@@ -465,7 +465,7 @@
       if (main?.mode === "live" && form?.mode === "live") {
         status("Daten abgerufen: " + dateFormat.format(Math.min(main.at, form.at)) + ".");
       } else {
-        status((navigator.onLine === false ? "Offline · " : "") + labelFor(main, "Liederliste") + " · " + labelFor(form, "Neue Lieder") +
+        status((navigator.onLine === false ? "Offline · " : main?.mode !== "live" && form?.mode !== "live" ? "Keine Live-Verbindung · " : "") + labelFor(main, "Liederliste") + " · " + labelFor(form, "Neue Lieder") +
           ". Der Stand ist möglicherweise nicht aktuell.", true);
       }
     } catch (_) {

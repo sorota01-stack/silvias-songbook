@@ -1,5 +1,5 @@
 /* Content-indexed offline shell. Regenerate after changes: npm run offline:version. */
-const VERSION = "f2360fed84671466edd6";
+const VERSION = "52ae31a2f3247f3952ab";
 const PREFIX = "silvias-songbook-shell:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
 const ASSETS = ["index.html", "styles.css", "repertoire.js", "data.js", "personal.js",
