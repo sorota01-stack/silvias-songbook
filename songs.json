@@ -1010,7 +1010,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! (2008) / Here We Go Again (2018)"
     }
   },
   {
@@ -1047,7 +1048,8 @@
       "cats": [
         "Weihnachten",
         "Party"
-      ]
+      ],
+      "note": "Weihnachten · Soul"
     }
   },
   {
@@ -1557,7 +1559,10 @@
     "id": "s226",
     "t": "Fernando",
     "a": "ABBA",
-    "c": "Mitsingen, Musical & besondere Stücke"
+    "c": "Mitsingen, Musical & besondere Stücke",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
   },
   {
     "id": "s227",
@@ -1703,7 +1708,8 @@
     "m": {
       "cats": [
         "Weihnachten"
-      ]
+      ],
+      "note": "Weihnachten · Besinnliche Ballade"
     }
   },
   {
@@ -1774,7 +1780,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
     }
   },
   {
@@ -2344,7 +2351,10 @@
   {
     "id": "s335",
     "t": "I Have A Dream",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008) / Here We Go Again (2018)"
+    }
   },
   {
     "id": "s336",
@@ -2965,7 +2975,10 @@
   {
     "id": "s420",
     "t": "Knowing Me, Knowing You",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
   },
   {
     "id": "s421",
@@ -3391,7 +3404,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! (2008) / Here We Go Again (2018)"
     }
   },
   {
@@ -3542,7 +3556,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
     }
   },
   {
@@ -3945,7 +3960,10 @@
   {
     "id": "s560",
     "t": "Our Last Summer",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
   },
   {
     "id": "s561",
@@ -4867,7 +4885,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
     }
   },
   {
@@ -5139,7 +5158,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
     }
   },
   {
@@ -5216,7 +5236,10 @@
     "id": "s737",
     "t": "Thank You for the Music",
     "a": "ABBA",
-    "c": "Mitsingen, Musical & besondere Stücke"
+    "c": "Mitsingen, Musical & besondere Stücke",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
   },
   {
     "id": "s738",
@@ -5308,7 +5331,10 @@
   {
     "id": "s750",
     "t": "The Day Before You Came",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
   },
   {
     "id": "s751",
@@ -5520,7 +5546,10 @@
   {
     "id": "s784",
     "t": "The Winner Takes It All",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
   },
   {
     "id": "s785",
@@ -5905,7 +5934,8 @@
     "m": {
       "cats": [
         "Party"
-      ]
+      ],
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
     }
   },
   {
@@ -6024,7 +6054,10 @@
   {
     "id": "s857",
     "t": "When All Is Said And Done",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
   },
   {
     "id": "s858",
@@ -6608,12 +6641,18 @@
   {
     "id": "s951",
     "t": "Chiquitita",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
   },
   {
     "id": "s952",
     "t": "Lay All Your Love on Me",
-    "a": "ABBA"
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
   },
   {
     "id": "s953",
@@ -8784,6 +8823,814 @@
     "a": "Fall Out Boy",
     "m": {
       "note": "Disney · Big Hero 6 (Baymax)"
+    }
+  },
+  {
+    "id": "s1227",
+    "t": "Honey, Honey",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
+  },
+  {
+    "id": "s1228",
+    "t": "Super Trouper",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008) / Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1229",
+    "t": "The Name of the Game",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008) / Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1230",
+    "t": "Voulez-Vous",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
+  },
+  {
+    "id": "s1231",
+    "t": "Does Your Mother Know",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
+  },
+  {
+    "id": "s1232",
+    "t": "Slipping Through My Fingers",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
+  },
+  {
+    "id": "s1233",
+    "t": "I Do, I Do, I Do, I Do, I Do",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! (2008)"
+    }
+  },
+  {
+    "id": "s1234",
+    "t": "When I Kissed the Teacher",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1235",
+    "t": "I Wonder (Departure)",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1236",
+    "t": "One of Us",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1237",
+    "t": "Why Did It Have to Be Me?",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1238",
+    "t": "Kisses of Fire",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1239",
+    "t": "Andante, Andante",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1240",
+    "t": "Angeleyes",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1241",
+    "t": "I've Been Waiting for You",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1242",
+    "t": "My Love, My Life",
+    "a": "ABBA",
+    "m": {
+      "note": "Musical · ABBA · Mamma Mia! Here We Go Again (2018)"
+    }
+  },
+  {
+    "id": "s1243",
+    "t": "Summer Night City",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1244",
+    "t": "Eagle",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1245",
+    "t": "So Long",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1246",
+    "t": "The Visitors",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1247",
+    "t": "On and On and On",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1248",
+    "t": "Ring Ring",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1249",
+    "t": "Lovelight",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1250",
+    "t": "Head Over Heels",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1251",
+    "t": "I Am the City",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1252",
+    "t": "Cassandra",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1253",
+    "t": "Under Attack",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1254",
+    "t": "The Way Old Friends Do",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Gold / More ABBA Gold"
+    }
+  },
+  {
+    "id": "s1255",
+    "t": "Happy New Year",
+    "a": "ABBA",
+    "m": {
+      "note": "ABBA · Silvester"
+    }
+  },
+  {
+    "id": "s1256",
+    "t": "What I've Been Looking For (Reprise)",
+    "a": "High School Musical Cast",
+    "m": {
+      "note": "Disney · High School Musical"
+    }
+  },
+  {
+    "id": "s1257",
+    "t": "You Are the Music in Me (Sharpay Version)",
+    "a": "Ashley Tisdale & Zac Efron",
+    "m": {
+      "note": "Disney · High School Musical 2"
+    }
+  },
+  {
+    "id": "s1258",
+    "t": "Humuhumunukunukuapua'a",
+    "a": "Ashley Tisdale & Lucas Grabeel",
+    "m": {
+      "note": "Disney · High School Musical 2"
+    }
+  },
+  {
+    "id": "s1259",
+    "t": "Senior Year Spring Musical",
+    "a": "High School Musical Cast",
+    "m": {
+      "note": "Disney · High School Musical 3"
+    }
+  },
+  {
+    "id": "s1260",
+    "t": "We're All in This Together (Graduation Mix)",
+    "a": "High School Musical Cast",
+    "m": {
+      "note": "Disney · High School Musical 3"
+    }
+  },
+  {
+    "id": "s1261",
+    "t": "A Star Is Shining Tonight",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Gospel · This Is Christmas · En stjerne skinner i natt",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1262",
+    "t": "I'm Willing to Go",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Gospel · This Is Christmas",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1263",
+    "t": "Mariavise",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Gospel · Mary's Song",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1264",
+    "t": "Mary's Boy Child",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Gospel · This Is Christmas",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1265",
+    "t": "Go Tell It on the Mountain",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Gospel · This Is Christmas",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1266",
+    "t": "Mitt hjerte alltid vanker",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Norwegischer Chor · This Is Christmas",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1267",
+    "t": "Nå tennes tusen julelys",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Norwegischer Chor · This Is Christmas",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1268",
+    "t": "Deilig er jorden",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Norwegischer Chor · This Is Christmas",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1269",
+    "t": "O Helga Natt",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Norwegischer Chor · O Holy Night",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1270",
+    "t": "Lys imot mørketida",
+    "a": "Oslo Gospel Choir & Maria Haukaas Mittet",
+    "m": {
+      "note": "Weihnachten · Norwegischer Gospel",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1271",
+    "t": "Nordnorsk julesalme",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Weihnachten · Norwegischer Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1272",
+    "t": "Little Drummer Boy",
+    "a": "Pentatonix",
+    "m": {
+      "note": "Weihnachten · A cappella · Drummer Boy",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1273",
+    "t": "Mary, Did You Know?",
+    "a": "Pentatonix",
+    "m": {
+      "note": "Weihnachten · A cappella",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1274",
+    "t": "That's Christmas to Me",
+    "a": "Pentatonix",
+    "m": {
+      "note": "Weihnachten · A cappella",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1275",
+    "t": "O Holy Night",
+    "a": "Carrie Underwood",
+    "m": {
+      "note": "Weihnachten · Country · Gospel",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1276",
+    "t": "Christmas Through Your Eyes",
+    "a": "Lady A",
+    "m": {
+      "note": "Weihnachten · Country · Lady Antebellum",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1277",
+    "t": "On This Winter's Night",
+    "a": "Lady A",
+    "m": {
+      "note": "Weihnachten · Country · Lady Antebellum",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1278",
+    "t": "When Christmas Comes to Town",
+    "a": "Matthew Hall & Meagan Moore",
+    "m": {
+      "note": "Weihnachten · Film · The Polar Express",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1279",
+    "t": "Believe",
+    "a": "Josh Groban",
+    "m": {
+      "note": "Weihnachten · Film · The Polar Express",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1280",
+    "t": "Thankful",
+    "a": "Josh Groban",
+    "m": {
+      "note": "Weihnachten · Ballade · Noël",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1281",
+    "t": "Breath of Heaven (Mary's Song)",
+    "a": "Amy Grant",
+    "m": {
+      "note": "Weihnachten · Besinnliche Ballade · Gospel",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1282",
+    "t": "Grown-Up Christmas List",
+    "a": "Amy Grant",
+    "m": {
+      "note": "Weihnachten · Ballade",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1283",
+    "t": "A Strange Way to Save the World",
+    "a": "4Him",
+    "m": {
+      "note": "Weihnachten · Gospel · Contemporary Christian",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1284",
+    "t": "Welcome to Our World",
+    "a": "Chris Rice",
+    "m": {
+      "note": "Weihnachten · Gospel · Ballade",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1285",
+    "t": "Noel",
+    "a": "Chris Tomlin feat. Lauren Daigle",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1286",
+    "t": "He Shall Reign Forevermore",
+    "a": "Chris Tomlin",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1287",
+    "t": "Adore",
+    "a": "Chris Tomlin",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1288",
+    "t": "Emmanuel (Hallowed Manger Ground)",
+    "a": "Chris Tomlin",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1289",
+    "t": "Light of the World",
+    "a": "Lauren Daigle",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1290",
+    "t": "When Hope Came Down",
+    "a": "Kari Jobe",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1291",
+    "t": "Born Is the King (It's Christmas)",
+    "a": "Hillsong Worship",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1292",
+    "t": "Glorious Night",
+    "a": "Sidewalk Prophets",
+    "m": {
+      "note": "Weihnachten · Gospel · Worship",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1293",
+    "t": "Now Behold the Lamb",
+    "a": "Kirk Franklin & The Family",
+    "m": {
+      "note": "Weihnachten · Gospel · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1294",
+    "t": "Jesus Is the Reason for the Season",
+    "a": "Kirk Franklin & The Family",
+    "m": {
+      "note": "Weihnachten · Gospel · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1295",
+    "t": "This World Will Never Be the Same",
+    "a": "CeCe Winans",
+    "m": {
+      "note": "Weihnachten · Gospel · Joyful, Joyful",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1296",
+    "t": "The Grace of the Father",
+    "a": "CeCe Winans",
+    "m": {
+      "note": "Weihnachten · Gospel · Joyful, Joyful",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1297",
+    "t": "Somewhere in Your Silent Night",
+    "a": "Casting Crowns",
+    "m": {
+      "note": "Weihnachten · Gospel · Ballade",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1298",
+    "t": "Make Room",
+    "a": "Casting Crowns feat. Matt Maher",
+    "m": {
+      "note": "Weihnachten · Gospel · Ballade",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1299",
+    "t": "I Heard the Bells on Christmas Day",
+    "a": "Casting Crowns",
+    "m": {
+      "note": "Weihnachten · Gospel · Peace on Earth",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1300",
+    "t": "Candlelight Carol",
+    "a": "John Rutter & The Cambridge Singers",
+    "m": {
+      "note": "Weihnachten · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1301",
+    "t": "Nativity Carol",
+    "a": "John Rutter & The Cambridge Singers",
+    "m": {
+      "note": "Weihnachten · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1302",
+    "t": "Christmas Lullaby",
+    "a": "John Rutter & The Cambridge Singers",
+    "m": {
+      "note": "Weihnachten · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1303",
+    "t": "Star Carol",
+    "a": "John Rutter & The Cambridge Singers",
+    "m": {
+      "note": "Weihnachten · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1304",
+    "t": "Shepherd's Pipe Carol",
+    "a": "John Rutter & The Cambridge Singers",
+    "m": {
+      "note": "Weihnachten · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1305",
+    "t": "What Sweeter Music",
+    "a": "John Rutter & The Cambridge Singers",
+    "m": {
+      "note": "Weihnachten · Chor",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1306",
+    "t": "That Spirit of Christmas",
+    "a": "Ray Charles",
+    "m": {
+      "note": "Weihnachten · Soul",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1307",
+    "t": "Christmas Time",
+    "a": "Bryan Adams",
+    "m": {
+      "note": "Weihnachten · Soft Rock · Ballade",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1308",
+    "t": "Little Things",
+    "a": "ABBA",
+    "m": {
+      "note": "Weihnachten · ABBA · Voyage",
+      "cats": [
+        "Weihnachten"
+      ]
+    }
+  },
+  {
+    "id": "s1309",
+    "t": "Oh Happy Day",
+    "a": "Oslo Gospel Choir",
+    "m": {
+      "note": "Gospel · Oslo Gospel Choir · This Is Christmas"
     }
   },
   {
