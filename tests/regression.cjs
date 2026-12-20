@@ -169,7 +169,7 @@ test("mobile widths 320, 390, 430: no horizontal overflow and 44px song actions"
   const p=await open(t,{}, {width:320,height:720});
   for(const width of [320,390,430]) {
     await p.setViewportSize({width,height:800});
-    const size=await p.evaluate(()=>({body:document.documentElement.scrollWidth,w:innerWidth,button:document.querySelector(".card .btn").getBoundingClientRect().height}));
+    const size=await p.evaluate(()=>({body:document.documentElement.scrollWidth,w:innerWidth,button:document.querySelector(".card .btn").getBoundingClientRect().height,over:[...document.querySelectorAll("body *")].map(e=>({tag:e.tagName,cls:String(e.className).slice(0,100),id:e.id,right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)})).filter(v=>v.right>innerWidth+1||v.left< -1).slice(0,12)}));
     assert.ok(size.body<=size.w,JSON.stringify(size));
     assert.ok(size.button>=44,JSON.stringify(size));
   }
