@@ -31,7 +31,7 @@ Ein neues Lied kann im bestehenden Google-Formular hinzugefügt werden. Anschlie
 - **npm run backup:check**: Abruf und Abgleich beider Live-Quellen; kein Schreibvorgang.
 - **npm run backup**: lokale Sicherung nur ersetzen, wenn beide Quellen gültig sind und keine bisherigen Song-Identitäten verschwinden. Bei beabsichtigten Entfernungen bewusst node scripts/refresh-snapshot.cjs --allow-removals verwenden, nachdem der Diff geprüft wurde.
 - Anschliessend die Änderung von songs.json begutachten, npm run offline:version ausführen und committen. Keine automatische Löschung von Tabellenzeilen.
-- Die Sicherung wird noch nicht zeitgesteuert aktualisiert; eine regelmässige kontrollierte Aktualisierung ist vor Release notwendig.
+- Die Sicherung wird noch nicht zeitgesteuert aktualisiert. Nach grösseren Repertoireänderungen oder mindestens quartalsweise sollte der kontrollierte Abgleich erfolgen. Bei Netzwerkfehlern bleibt die letzte geprüfte Sicherung erhalten.
 
 Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannter Aliasregeln), nicht auf der Tabellenzeile. Bewusst unterschiedliche Aufnahmen und Versionen können im Repertoire bleiben. Die Datenphase prüft ähnliche Titel separat; unklare Versionen werden bewusst nicht zusammengeführt. Ergebnisse und Quellen: [Repertoire-Audit](docs/repertoire-review.md). Die Familienansicht verwendet eine reversible Archivliste und Kategorien: [Familienauswahl und Kategorien](docs/curation-and-categories.md).
 
@@ -41,8 +41,12 @@ Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannt
 
 **Wartung:** Nach jeder Änderung an App-Dateien, Manifest, Icon oder songs.json muss npm run offline:version ausgeführt werden. npm run offline:check kontrolliert die Version in CI. [Offline- und Freigabeprotokoll](docs/release-review.md).
 
-## Freigabe
+## Betrieb und Freigabe
 
-Arbeit erfolgt im Entwicklungsbranch. Erst nach bestandenen Tests und echter iPhone-Abnahme auf main übernehmen. Bei Problemen einen korrigierten Release mit neuem Service-Worker-Hash bereitstellen (kein blindes Revert auf eine Version ohne Service Worker). Der bestehende Live-Stand wird durch Änderungen am Entwicklungsbranch nicht betroffen.
+**Live:** https://sorota01-stack.github.io/silvias-songbook/
 
-Stand 20.12.2026: 27 direkte Regressionstests sowie die bisherige Chromium-Suite (22 Tests) bestanden in Auftrag 005. Auftrag 006 erweitert die Chromium-Suite um drei echte Offline- und Update-Tests; endgültiges Ergebnis siehe GitHub Actions für den Release-Commit. Eine Testantwort wurde nicht in die produktive Tabelle geschrieben. iPhone-Abnahme ist noch offen.
+Version 1.0 wurde am 20.12.2026 freigegeben ([Pull Request #1](https://github.com/sorota01-stack/silvias-songbook/pull/1)). Der Release-Stand umfasst 1’603 sichtbare aus 1’934 gesicherten Einträgen. 27/27 direkte Tests und 25/25 Chromium-Browsertests waren bei der Freigabe erfolgreich; der [CI-Lauf auf main](https://github.com/sorota01-stack/silvias-songbook/actions/runs/50632577012) ist ebenfalls erfolgreich. Ein lokaler Kontrolllauf am 20.12.2026 bestätigte alle 27 direkten Tests und die Offline-Paketversion. Der erfolgreiche Start am iPhone wurde zurückgemeldet; nicht jeder einzelne manuelle Prüfschritt ist separat protokolliert. Ein produktiver Formular-Testeintrag wurde nicht erzeugt.
+
+Neue Änderungen zuerst in einem Entwicklungsbranch prüfen, einschliesslich Offline- und Browser-Tests. Die bestehende QR-Adresse nicht ändern. Bei Problemen einen korrigierten Release mit neuem Service-Worker-Hash bereitstellen (kein blindes Revert auf eine Version ohne Service Worker). Der bestehende Live-Stand wird durch Änderungen am Entwicklungsbranch nicht betroffen.
+
+Weitere Wartung und bekannte Einschränkungen: [Freigabeprotokoll](docs/release-review.md).
