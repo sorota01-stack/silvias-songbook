@@ -119,6 +119,13 @@ form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(-
 @media(max-width:380px){.card{padding:12px}.card .links .btn{font-size:.8rem;padding:5px 10px}.filters .row #reset{padding-inline:10px}}
 
 /* Synchronisierung und begrenzte Seitennavigation */
+.filters,.list{grid-template-columns:minmax(0,1fr);min-width:0}
+.filters .row,.sync-actions,.pick>div{min-width:0}
+.filters .row #art{width:0!important;min-width:0!important;max-width:100%}
+.search{max-width:100%}
+.pick{grid-template-columns:minmax(0,1fr) auto}
+.pick .song{overflow-wrap:anywhere}
+@media(max-width:560px){.pick{grid-template-columns:minmax(0,1fr)}}
 .sync-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 .sync-row .status{margin:0;flex:1;min-width:160px}
 .sync-actions{display:flex;gap:6px;flex-wrap:wrap}
