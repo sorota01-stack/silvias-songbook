@@ -104,7 +104,7 @@ form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(-
 .noprint{}
 @media (prefers-reduced-motion:reduce){.dice{transition:none}}
 
-/* Compact, readable song index; source categories remain stored but are not shown. */
+/* Compact, readable song index. */
 .songTitle{font-family:var(--display);font-variation-settings:"SOFT" 100;font-size:1.25rem;font-weight:600;line-height:1.23;overflow-wrap:anywhere;margin:0}
 .songArtist{color:var(--muted);font-size:.95rem;margin:3px 0 0;overflow-wrap:anywhere}
 .songNote{color:var(--muted);font-size:.86rem;margin:4px 0 0;overflow-wrap:anywhere}
@@ -140,6 +140,9 @@ button:disabled{opacity:.55;cursor:default}
 .card.open{outline:2px solid var(--gold);outline-offset:2px;scroll-margin-block:16px}
 .card .links .btn{min-height:44px}
 @media(max-width:380px){.sync-row{align-items:flex-start}.sync-btn{padding-inline:9px}.pages .btn{min-width:70px;padding-inline:9px}}
+.category-filter{display:grid;gap:5px;min-width:0}
+.category-filter label{font-size:.83rem;letter-spacing:0;text-transform:none;font-weight:700}
+.category-filter select{width:100%;min-width:0;min-height:48px;border:2px solid var(--line);border-radius:16px;padding:10px 16px;background:var(--surface);font-size:1rem;font-weight:700;text-overflow:ellipsis}
 </style>
 
 </head><body>
@@ -175,6 +178,10 @@ button:disabled{opacity:.55;cursor:default}
     <button class="dice" id="dice" type="button">Überrasch uns</button>
   </div>
   <div class="filters">
+    <div class="category-filter">
+      <label for="category">Kategorie</label>
+      <select id="category" aria-label="Kategorie"><option value="">Alle Lieder</option></select>
+    </div>
     <input class="search" id="q" type="search" placeholder="Titel, Interpret, Film oder Kategorie" aria-label="Suchen" autocomplete="off">
     <div class="row">
       <input class="search" style="width:auto;flex:1;min-width:180px;padding:8px 16px;font-size:1rem" id="art" list="artists" placeholder="Interpret wählen" aria-label="Interpret">

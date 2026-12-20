@@ -88,6 +88,39 @@
     return [...map.values()].sort((a, b) => collator.compare(a.t, b.t) || collator.compare(a.a, b.a))
       .map(s => ({...s, _artist: searchKey(aliases(s.a)), _search: searchKey([s.t, aliases(s.a), s.m.originalTitle, s.m.originalArtist, s.c, ...(s.m.cats || []), s.m.note].filter(Boolean).join(" "))}));
   }
+  // Original rows remain in mergeSongs and all snapshots. Only the public family
+  // view is curated; a later clear Mami/Papa assignment takes precedence.
+  const archivedKeys = new Set(repertoire.curation.archived.map(s => songKey(cleanSong(s))));
+  const approvedKeys = new Set(repertoire.curation.approved.map(s => songKey(cleanSong(s))));
+  const hasPlaylist = (s,name) => (s.m?.note || "").split("Playlist:").slice(1)
+    .some(part => part.split("·").map(x => x.trim()).includes(name));
+  const isArchived = s => archivedKeys.has(songKey(s)) && !hasPlaylist(s,"Mami") && !hasPlaylist(s,"Papa");
+  const visibleSongs = songs => songs.filter(s => !isArchived(s));
+  const CATEGORY_FILTERS = [
+    ["", "Alle Lieder"], ["mami", "Mamis Playlist"], ["papa", "Papas Playlist"],
+    ["rockpop", "Pop & Rock"], ["ballads", "Balladen & Piano"],
+    ["soul", "Soul & Gospel"], ["folk", "Country, Folk & Singer-Songwriter"],
+    ["musical", "Musical & Film"], ["party", "Party & Mitsingen"],
+    ["duets", "Duette"], ["christmas", "Weihnachten"],
+    ["swiss", "Schweizer & Familienmusik"], ["other", "Weitere Lieder"]
+  ];
+  function categoriesFor(s) {
+    const note = s.m?.note || "", genre = s.c || "", flags = s.m?.cats || [];
+    const cats = new Set();
+    if (hasPlaylist(s,"Mami")) cats.add("mami");
+    if (hasPlaylist(s,"Papa")) cats.add("papa");
+    if (flags.includes("Weihnachten") || /Weihnachten/i.test(note)) cats.add("christmas");
+    if (flags.includes("Duette")) cats.add("duets");
+    if (flags.includes("Party") || hasPlaylist(s,"Bangers") || /Mitsingen/.test(genre)) cats.add("party");
+    if (/^Disney|^Musical/i.test(note)) cats.add("musical");
+    if (/Soul|Gospel|Worship/i.test(note+" "+genre)) cats.add("soul");
+    if (/Country|Singer-Songwriter|Singer Songwriter/i.test(note+" "+genre)) cats.add("folk");
+    if (/Ballade|Balladen|Piano/i.test(note+" "+genre)) cats.add("ballads");
+    if (/Soft Rock|Classic Rock|^Pop|^ABBA|^Queen/i.test(note) || /Soft Rock|Classic Rock|Pop, Folk/.test(genre) || approvedKeys.has(songKey(s))) cats.add("rockpop");
+    if (/Schweizer und Familienmusik|Familienklassiker/i.test(note+" "+genre)) cats.add("swiss");
+    if (![...cats].some(c=>c!=="mami" && c!=="papa")) cats.add("other");
+    return [...cats];
+  }
   function parseCsv(text) {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     const rows = [];
@@ -129,5 +162,5 @@
     if (source === "main" && !list.length) throw new Error("empty main library");
     return list;
   }
-  return {SHEET_URL, FORM_URL, collator, searchKey, aliases, canonicalArtist, songKey, songId, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows};
+  return {SHEET_URL, FORM_URL, collator, searchKey, aliases, canonicalArtist, songKey, songId, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows, CATEGORY_FILTERS, categoriesFor, isArchived, visibleSongs};
 });

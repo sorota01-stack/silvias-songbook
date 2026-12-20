@@ -11,6 +11,10 @@ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const backup=JSON.parse(fs.readFileSync(path.join(root,"songs.json"),"utf8"));
 const base=backup.filter(s=>!/^f\d+$/.test(s.id));
 const form=backup.filter(s=>/^f\d+$/.test(s.id));
+const policy=require("../data.js");
+const activeCount=policy.visibleSongs(policy.mergeSongs(backup,[])).length;
+const activeMainCount=policy.visibleSongs(policy.mergeSongs(base,[])).length;
+const activeBeyonce=policy.visibleSongs(policy.mergeSongs(backup,[])).filter(s=>s._artist.includes("beyonce")).length;
 const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
 const csv=rows=>rows.map(row=>row.map(quote).join(",")).join("\r\n");
 const mainCSV=csv([["Titel","Interpret","Akkordlink","Genre","Weihnachten","Duette","Party","Notiz"],...base.map(s=>[s.t,s.a,s.m?.url,s.c,...["Weihnachten","Duette","Party"].map(c=>s.m?.cats?.includes(c)?"x":""),s.m?.note])]);
@@ -24,6 +28,7 @@ class El {
   addEventListener(type,fn){this.events[type]=fn;}
   click(){if(!this.disabled)this.events.click?.({target:this});}
   input(value){this.value=value;this.events.input?.({target:this});}
+  change(value){this.value=value;this.events.change?.({target:this});}
   focus(){this.focused=true;}
   scrollIntoView(){this.scrolled=true;}
   querySelectorAll(){return [...this.innerHTML.matchAll(/<article class="([^"]+)" tabindex="-1" data-id="([^"]+)"><h2 class="songTitle">([^<]+)<\/h2>/g)].map(m=>{
@@ -31,7 +36,7 @@ class El {
   });}
 }
 async function open(config={}, cache=new Map()){
-  const ids=["status","refresh","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","reset","dice","sub"];
+  const ids=["status","refresh","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","category","reset","dice","sub"];
   const els=new Map(ids.map(id=>[id,new El(id)]));
   const $=id=>els.get(id);
   const math=Object.create(Math);
@@ -63,21 +68,21 @@ async function open(config={}, cache=new Map()){
 }
 test("source count, backup count, add link and status",async()=>{
   const p=await open();
-  assert.equal(p.amount(),backup.length);assert.equal(p.cards(),60);
+  assert.equal(p.amount(),activeCount);assert.equal(p.cards(),60);
   assert.match(p.$("status").textContent,/^Daten abgerufen:/);
   assert.match(html,/id="addSong" href="https:\/\/docs\.google\.com\/forms\/d\/e\/[^"]+\/viewform"/);
   p.query("Diane Cam");assert.match(p.$("list").innerHTML,/>Diane<\/h2>/);
 });
 test("typing and immediate pick match active filter; no immediate repeat",async()=>{
   const p=await open();p.query("beyonce");
-  assert.equal(p.amount(),13);assert.equal(p.$("pArt").textContent,"Beyoncé");const prev=p.$("pSong").textContent;
+  assert.equal(p.amount(),activeBeyonce);assert.equal(p.$("pArt").textContent,"Beyoncé");const prev=p.$("pSong").textContent;
   p.pick();assert.notEqual(p.$("pSong").textContent,prev);assert.equal(p.$("pArt").textContent,"Beyoncé");
-  p.show();assert.equal(p.$("q").value,"beyonce");assert.match(p.$("list").innerHTML,/class="card open"/);assert.equal(p.cards(),13);
+  p.show();assert.equal(p.$("q").value,"beyonce");assert.match(p.$("list").innerHTML,/class="card open"/);assert.equal(p.cards(),activeBeyonce);
 });
 test("single, none, reset and combined query/artist",async()=>{
   const p=await open();p.query("Franziska");p.pick();assert.equal(p.amount(),1);assert.equal(p.$("pSong").textContent,"Franziska");
   p.query("keinliedzzzz");assert.equal(p.amount(),0);assert.equal(p.$("pSong").textContent,"Kein Lied gefunden.");assert.equal(p.$("pActs").innerHTML,"");
-  p.$("reset").click();assert.equal(p.amount(),backup.length);
+  p.$("reset").click();assert.equal(p.amount(),activeCount);
   p.$("art").input("Beyonce");p.query("Halo");assert.equal(p.amount(),1);assert.equal(p.$("pSong").textContent,"Halo");
 });
 test("pagination and jump to selected last-page song preserve max 60 cards",async()=>{
@@ -88,36 +93,36 @@ test("pagination and jump to selected last-page song preserve max 60 cards",asyn
 });
 test("main outage combines bundled main with new live reply",async()=>{
   const p=await open({main:false,form:formCSV+"\r\n"+csv([["","Testaufnahme","Testinterpret"]])});
-  assert.equal(p.amount(),backup.length+1);assert.match(p.$("status").textContent,/mitgelieferter Sicherung.*nicht aktuell/);
+  assert.equal(p.amount(),activeCount+1);assert.match(p.$("status").textContent,/mitgelieferter Sicherung.*nicht aktuell/);
 });
 test("form outage retains bundled form song",async()=>{
-  const p=await open({form:false});assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/Neue Lieder aus mitgelieferter Sicherung/);
+  const p=await open({form:false});assert.equal(p.amount(),activeCount);assert.match(p.$("status").textContent,/Neue Lieder aus mitgelieferter Sicherung/);
 });
 test("both outages recover from bundled snapshot",async()=>{
-  const p=await open({main:false,form:false});assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/nicht aktuell/);
+  const p=await open({main:false,form:false});assert.equal(p.amount(),activeCount);assert.match(p.$("status").textContent,/nicht aktuell/);
 });
 test("later failure and reload retain newer cache",async()=>{
   const config={form:formCSV+"\r\n"+csv([["","New Test","Test"]])};const p=await open(config);
-  assert.equal(p.amount(),backup.length+1);config.form=false;config.main=false;await p.refresh();
-  assert.equal(p.amount(),backup.length+1);assert.match(p.$("status").textContent,/lokal gespeichert/);
-  const q=await open(config,p.cache);assert.equal(q.amount(),backup.length+1);q.query("New Test");assert.equal(q.amount(),1);
+  assert.equal(p.amount(),activeCount+1);config.form=false;config.main=false;await p.refresh();
+  assert.equal(p.amount(),activeCount+1);assert.match(p.$("status").textContent,/lokal gespeichert/);
+  const q=await open(config,p.cache);assert.equal(q.amount(),activeCount+1);q.query("New Test");assert.equal(q.amount(),1);
 });
 test("empty valid form is not a failure; repeated replies deduplicate",async()=>{
   const config={form:emptyForm},p=await open(config);
-  assert.equal(p.amount(),base.length);assert.match(p.$("status").textContent,/Daten abgerufen/);
+  assert.equal(p.amount(),activeMainCount);assert.match(p.$("status").textContent,/Daten abgerufen/);
   config.form=csv([["Zeitstempel","Titel","Interpret"],["",base[0].t,base[0].a],["",base[0].t,base[0].a]]);
-  await p.refresh();assert.equal(p.amount(),base.length);
+  await p.refresh();assert.equal(p.amount(),activeMainCount);
 });
 test("truncated CSV, malformed headers, empty main use backup",async()=>{
   for(const main of ['"Titel","Interpret"\r\n"broken','"Title","Artist"\r\n"Song","Artist"','"Titel","Interpret"']){
-    const p=await open({main});assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/Sicherung/);
+    const p=await open({main});assert.equal(p.amount(),activeCount);assert.match(p.$("status").textContent,/Sicherung/);
   }
 });
 test("complete failure clearly shown; retry recovers",async()=>{
   const conf={main:false,form:false,backup:false};const p=await open(conf);
   assert.match(p.$("status").textContent,/Lieder konnten nicht geladen/);
   assert.equal(p.$("refresh").disabled,false);
-  conf.main=mainCSV;conf.form=formCSV;await p.refresh();assert.equal(p.amount(),backup.length);
+  conf.main=mainCSV;conf.form=formCSV;await p.refresh();assert.equal(p.amount(),activeCount);
 });
 test("quoted CSV, multiline notes and safe HTML and link output",async()=>{
   const p=await open({main:csv([["Titel","Interpret","Akkordlink","Notiz"],['Song, "Title"','Ärtist','javascript:alert(1)','line1\nline2 <img>']]),form:emptyForm});
@@ -133,11 +138,11 @@ test("stable normalized identity across reordered CSV and fallback",async()=>{
 
 test("timeout triggers fallback without indefinite loading",async()=>{
   const p=await open({main:"TIMEOUT",form:"TIMEOUT"});
-  assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/Sicherung/);
+  assert.equal(p.amount(),activeCount);assert.match(p.$("status").textContent,/Sicherung/);
 });
 test("previous bundled form remains available if bundled file later fails",async()=>{
-  const config={form:false},p=await open(config);assert.equal(p.amount(),backup.length);
-  config.backup=false;await p.refresh();assert.equal(p.amount(),backup.length);
+  const config={form:false},p=await open(config);assert.equal(p.amount(),activeCount);
+  config.backup=false;await p.refresh();assert.equal(p.amount(),activeCount);
 });
 test("snapshot generator verifies both sources and preserves all current repertoire keys",()=>{
   const {buildSnapshot,compareSnapshot}=require("../scripts/refresh-snapshot.cjs");
@@ -198,4 +203,32 @@ test("search includes categories, originals and playlist; chord query keeps full
   p.query("Weihnachten");assert.ok(p.amount()>0);
   p.query("Every Time You See Me Smile");assert.equal(p.amount(),1);assert.doesNotMatch(p.$("list").innerHTML,/Akkorde öffnen/);
   p.query("High Lighthouse Family");assert.equal(p.amount(),1);assert.match(p.$("list").innerHTML,/Keyboard-Akkorde öffnen/);
+});
+
+test("personal repertoire is omitted from family view but retained in original snapshot",()=>{
+  const manifest=require("../repertoire.js");
+  const full=policy.mergeSongs(backup,[]), active=policy.visibleSongs(full);
+  assert.equal(full.length,1934);
+  assert.equal(active.length,1603);
+  assert.equal(manifest.curation.archived.length,331);
+  assert.equal(full.filter(s=>policy.isArchived(s)).length,331);
+  assert.equal(active.filter(s=>["AYLIVA","Nina Chuba","Schmyt","Hava","Lune","CÉLINE","Paula Hartmann","Dasha"].includes(s.a)).length,0);
+  for(const a of ["Leona Lewis","Kelly Clarkson"]) assert.ok(active.some(s=>s.a===a));
+  for(const cat of ["mami","papa","musical"]){
+    assert.equal(active.filter(s=>policy.categoriesFor(s).includes(cat)).length,full.filter(s=>policy.categoriesFor(s).includes(cat)).length);
+  }
+  const archived=full.find(s=>s.a==="AYLIVA");
+  assert.equal(policy.isArchived({...archived,m:{note:"Playlist: Mami"}}),false);
+});
+test("visible categories have counts, combine with search and constrain surprise selection",async()=>{
+  const p=await open();
+  assert.match(p.$("category").innerHTML,/Mamis Playlist \(60\)/);
+  p.$("category").change("mami");assert.equal(p.amount(),60);
+  p.query("Lighthouse Family");assert.equal(p.amount(),2);
+  assert.equal(p.$("pArt").textContent,"Lighthouse Family");
+  p.$("reset").click();assert.equal(p.$("category").value,"");assert.equal(p.amount(),activeCount);
+  p.query("AYLIVA");assert.equal(p.amount(),0);
+  p.query("Leona Lewis");assert.equal(p.amount(),4);
+  p.$("reset").click();p.$("category").change("christmas");assert.ok(p.amount()>0);
+  p.pick();assert.ok(p.$("pSong").textContent!=="Kein Lied gefunden.");
 });

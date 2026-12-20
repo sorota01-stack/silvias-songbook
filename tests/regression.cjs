@@ -11,6 +11,11 @@ const quote = x => '"' + String(x ?? "").replace(/"/g,'""') + '"';
 const csv = (rows) => rows.map(r => r.map(quote).join(",")).join("\r\n");
 const mainSongs = data.filter(s => !/^f\d+$/.test(s.id));
 const formSongs = data.filter(s => /^f\d+$/.test(s.id));
+const policy=require("../data.js");
+const visible=policy.visibleSongs(policy.mergeSongs(data,[]));
+const activeCount=visible.length;
+const activeMainCount=policy.visibleSongs(policy.mergeSongs(mainSongs,[])).length;
+const activeBeyonce=visible.filter(s=>s._artist.includes("beyonce")).length;
 const mainCSV = csv([["Titel","Interpret","Akkordlink","Genre","Weihnachten","Duette","Party","Notiz"], ...mainSongs.map(s => [
   s.t,s.a,s.m?.url,s.c,...["Weihnachten","Duette","Party"].map(c => s.m?.cats?.includes(c) ? "x": ""),s.m?.note
 ])]);
@@ -60,7 +65,7 @@ const countCards = p => p.locator(".card").count();
 
 test("all real backup titles survive successful two-source load", async t => {
   const p = await open(t);
-  assert.equal(await count(p), data.length);
+  assert.equal(await count(p), activeCount);
   assert.equal(await countCards(p), 60);
   assert.match(await text(p,"#status"), /^Daten abgerufen:/);
   assert.equal(await p.locator("#addSong").getAttribute("target"), "_blank");
@@ -71,7 +76,7 @@ test("all real backup titles survive successful two-source load", async t => {
 test("immediate pick uses new filter and next pick never repeats",async t=>{
   const p=await open(t);
   await p.evaluate(()=>{const q=document.querySelector("#q");q.value="beyonce";q.dispatchEvent(new Event("input"));document.querySelector("#dice").click();});
-  assert.equal(await count(p),13);
+  assert.equal(await count(p),activeBeyonce);
   assert.equal(await text(p,"#pArt"),"Beyoncé");
   const first=await text(p,"#pSong");
   await p.locator("#dice").click();
@@ -80,7 +85,7 @@ test("immediate pick uses new filter and next pick never repeats",async t=>{
   await p.getByRole("button",{name:"In der Liste anzeigen"}).click();
   assert.equal(await p.locator("#q").inputValue(),"beyonce");
   assert.equal(await text(p,".card.open .songTitle"),await text(p,"#pSong"));
-  assert.equal(await countCards(p),13);
+  assert.equal(await countCards(p),activeBeyonce);
 });
 test("single result and empty result never hang or leave stale links",async t=>{
   const p=await open(t);
@@ -94,7 +99,7 @@ test("single result and empty result never hang or leave stale links",async t=>{
   assert.equal(await text(p,"#pSong"),"Kein Lied gefunden.");
   assert.equal(await p.locator("#pActs a").count(),0);
   await p.locator("#reset").click();
-  assert.equal(await count(p),data.length);
+  assert.equal(await count(p),activeCount);
 });
 test("pagination keeps at most 60 cards, jumps to last-page pick",async t=>{
   const p=await open(t);
@@ -112,48 +117,48 @@ test("pagination keeps at most 60 cards, jumps to last-page pick",async t=>{
 });
 test("main unavailable: bundled main and reachable form are merged",async t=>{
   const p=await open(t,{main:false,form:formCSV+"\r\n"+csv([["","Testaufnahme","Testinterpret"]])});
-  assert.equal(await count(p),data.length+1);
+  assert.equal(await count(p),activeCount+1);
   assert.match(await text(p,"#status"),/mitgelieferter Sicherung.*nicht aktuell/);
   await search(p,"Testaufnahme");
   assert.equal(await count(p),1);
 });
 test("form unavailable: no silent loss of existing form songs",async t=>{
   const p=await open(t,{form:false});
-  assert.equal(await count(p),data.length);
+  assert.equal(await count(p),activeCount);
   assert.match(await text(p,"#status"),/Neue Lieder aus mitgelieferter Sicherung/);
 });
 test("both endpoints unavailable: bundled complete library with warning",async t=>{
   const p=await open(t,{main:false,form:false});
-  assert.equal(await count(p),data.length);
+  assert.equal(await count(p),activeCount);
   assert.match(await text(p,"#status"),/möglicherweise nicht aktuell/);
 });
 test("new replies remain after later outage and reload via browser cache",async t=>{
   const conf={form:formCSV+"\r\n"+csv([["","Neue Testaufnahme","Test"]])};
   const p=await open(t,conf);
-  assert.equal(await count(p),data.length+1);
+  assert.equal(await count(p),activeCount+1);
   conf.form=false; conf.main=false;
   await p.locator("#refresh").click(); await ready(p);
-  assert.equal(await count(p),data.length+1);
+  assert.equal(await count(p),activeCount+1);
   assert.match(await text(p,"#status"),/lokal gespeichert/);
   await p.reload(); await ready(p);
-  assert.equal(await count(p),data.length+1);
+  assert.equal(await count(p),activeCount+1);
   await search(p,"Neue Testaufnahme");
   assert.equal(await count(p),1);
 });
 test("empty valid form is different from an outage and duplicate replies are not doubled",async t=>{
   const p=await open(t,{form:emptyForm});
-  assert.equal(await count(p),mainSongs.length);
+  assert.equal(await count(p),activeMainCount);
   const title=mainSongs[0].t, artist=mainSongs[0].a;
   await p.route("https://docs.google.com/spreadsheets/**",r=>{
     if(new URL(r.request().url()).searchParams.get("gid")==="0") return r.fallback();
     return r.fulfill({status:200, contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:csv([["Zeitstempel","Titel","Interpret"],["",title,artist],["",title,artist]])});
   });
   await p.locator("#refresh").click();await ready(p);
-  assert.equal(await count(p),mainSongs.length);
+  assert.equal(await count(p),activeMainCount);
 });
 test("invalid main CSV or zero titled rows uses backup instead of blank library",async t=>{
   const p=await open(t,{main:'"Titel","Interpret"\r\n"broken'});
-  assert.equal(await count(p),data.length);
+  assert.equal(await count(p),activeCount);
   assert.match(await text(p,"#status"),/Sicherung/);
 });
 test("complete failure provides recoverable error rather than empty search",async t=>{
@@ -163,7 +168,7 @@ test("complete failure provides recoverable error rather than empty search",asyn
   assert.ok(await p.locator("#refresh").isEnabled());
   conf.main=mainCSV;conf.form=formCSV;
   await p.locator("#refresh").click();await ready(p);
-  assert.equal(await count(p),data.length);
+  assert.equal(await count(p),activeCount);
 });
 test("mobile widths 320, 390, 430: no horizontal overflow and 44px song actions",async t=>{
   const p=await open(t,{}, {width:320,height:720});
@@ -174,7 +179,7 @@ test("mobile widths 320, 390, 430: no horizontal overflow and 44px song actions"
     assert.ok(size.button>=44,JSON.stringify(size));
   }
   await p.emulateMedia({colorScheme:"dark",reducedMotion:"reduce"});
-  assert.equal(await count(p),data.length);
+  assert.equal(await count(p),activeCount);
 });
 test("CSV quoted commas, double quotes and unsafe link sanitization",async t=>{
   const p=await open(t,{main:csv([["Titel","Interpret","Akkordlink","Notiz"],['Song, "Title"','Ärtist','javascript:alert(1)','line1\nline2']]),form:emptyForm});
@@ -198,4 +203,19 @@ test("reviewed repertoire remains intact and curated keyboard links are primary"
   assert.equal(await p.locator(".songTitle").innerText(),"I Will Survive (1978)");
   await search(p,"Earth Wind Fire");
   assert.ok((await p.locator(".card .links a").first().getAttribute("href")).includes("Earth%2C%20Wind%20%26%20Fire"));
+});
+
+test("category dropdown, combined search and archived titles in mobile family view",async t=>{
+  const p=await open(t,{},{width:390,height:844});
+  await p.locator("#category").selectOption("mami");
+  assert.equal(await count(p),60);
+  await search(p,"Lighthouse Family");
+  assert.equal(await count(p),2);
+  await p.locator("#dice").click();
+  assert.equal(await text(p,"#pArt"),"Lighthouse Family");
+  await p.locator("#reset").click();
+  assert.equal(await p.locator("#category").inputValue(),"");
+  assert.equal(await count(p),activeCount);
+  await search(p,"Nina Chuba");assert.equal(await count(p),0);
+  await search(p,"Leona Lewis");assert.equal(await count(p),4);
 });

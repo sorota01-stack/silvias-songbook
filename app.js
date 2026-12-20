@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const {SHEET_URL, FORM_URL, collator, songKey, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows} = globalThis.SongbookData;
+  const {SHEET_URL, FORM_URL, collator, songKey, words, matches, safeURL, cleanSong, mergeSongs, parseCsv, fromRows, CATEGORY_FILTERS, categoriesFor, visibleSongs} = globalThis.SongbookData;
   const PAGE_SIZE = 60;
   const CACHE_PREFIX = "silvias-songbook:v1:";
   const $ = selector => document.querySelector(selector);
@@ -15,7 +15,7 @@
   let songs = [], searchTimer = null, page = 0, picked = null, highlighted = null;
   let loading = false, queuedPick = false, loadFailed = false;
   const lastKnown = new Map();
-  const filters = {q: "", art: ""};
+  const filters = {q: "", art: "", category: ""};
 
   function filmOf(s) {
     const note = s.m.note || "";
@@ -44,7 +44,7 @@
       esc(l[1]) + '">' + esc(l[0]) + '</a>').join("");
   }
   function card(s) {
-    const note = s.m.note || "", key = s.m.key || "";
+    const note = (s.m.note || "").split(" · ").filter(x => x !== "Girly Pop" && x !== "Girl Ballads").join(" · "), key = s.m.key || "";
     return '<article class="card' + (highlighted === s.id ? ' open' : '') +
       '" tabindex="-1" data-id="' + esc(s.id) + '">' +
       '<h2 class="songTitle">' + esc(s.t) + '</h2>' +
@@ -55,7 +55,7 @@
   }
   function filtered() {
     const query = words(filters.q), artist = words(filters.art);
-    return songs.filter(s => matches(query, s._search) && matches(artist, s._artist));
+    return songs.filter(s => matches(query, s._search) && matches(artist, s._artist) && (!filters.category || s._categories.includes(filters.category)));
   }
   function status(message, warn = false) {
     const el = $("#status");
@@ -65,6 +65,14 @@
   function updateArtists() {
     const names = [...new Set(songs.map(s => s.a).filter(Boolean))].sort(collator.compare);
     $("#artists").innerHTML = names.map(a => '<option value="' + esc(a) + '">').join("");
+  }
+  function updateCategories() {
+    const select = $("#category");
+    select.innerHTML = CATEGORY_FILTERS.map(([id,label])=>{
+      const count=id?songs.filter(s=>s._categories.includes(id)).length:songs.length;
+      return '<option value="'+esc(id)+'">'+esc(label)+' ('+number.format(count)+')</option>';
+    }).join("");
+    select.value=filters.category;
   }
   function clearSuggestion() {
     picked = null;
@@ -100,10 +108,11 @@
       number.format(page*PAGE_SIZE+1) + "–" + number.format(Math.min((page+1)*PAGE_SIZE, results.length)) + " von " + number.format(results.length) : "";
   }
   function syncFilters() {
-    const q = $("#q").value, art = $("#art").value;
-    if (filters.q === q && filters.art === art) return false;
+    const q = $("#q").value, art = $("#art").value, category = $("#category").value;
+    if (filters.q === q && filters.art === art && filters.category === category) return false;
     filters.q = q;
     filters.art = art;
+    filters.category = category;
     page = 0;
     clearSuggestion();
     return true;
@@ -169,8 +178,9 @@
     searchTimer = setTimeout(() => {searchTimer = null; render();}, 120);
   });
   $("#art").addEventListener("input", () => {syncFilters(); flushSearch(); render();});
+  $("#category").addEventListener("change", () => {syncFilters(); flushSearch(); render();});
   $("#reset").addEventListener("click", () => {
-    $("#q").value = $("#art").value = "";
+    $("#q").value = $("#art").value = $("#category").value = "";
     clearTimeout(searchTimer);
     searchTimer = null;
     syncFilters();
@@ -267,8 +277,9 @@
       if (form) lastKnown.set("form", form);
       const merged = mergeSongs(main?.songs || [], form?.songs || []);
       if (!merged.length) throw new Error("no songs available");
-      songs = merged;
+      songs = visibleSongs(merged).map(s=>({...s,_categories:categoriesFor(s)}));
       updateArtists();
+      updateCategories();
       if (picked && !filtered().some(s => s.id === picked)) clearSuggestion();
       if (main?.mode === "live" && form?.mode === "live") {
         status("Daten abgerufen: " + dateFormat.format(Math.min(main.at, form.at)) + ".");
