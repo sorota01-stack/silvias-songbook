@@ -1,0 +1,185 @@
+const {test, before, after} = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const http = require("node:http");
+const {chromium} = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const data = JSON.parse(fs.readFileSync(path.join(root, "songs.json"), "utf8"));
+const quote = x => '"' + String(x ?? "").replace(/"/g,'""') + '"';
+const csv = (rows) => rows.map(r => r.map(quote).join(",")).join("\r\n");
+const mainSongs = data.filter(s => !/^f\d+$/.test(s.id));
+const formSongs = data.filter(s => /^f\d+$/.test(s.id));
+const mainCSV = csv([["Titel","Interpret","Akkordlink","Genre","Weihnachten","Duette","Party","Notiz"], ...mainSongs.map(s => [
+  s.t,s.a,s.m?.url,s.c,...["Weihnachten","Duette","Party"].map(c => s.m?.cats?.includes(c) ? "x": ""),s.m?.note
+])]);
+const formCSV = csv([["Zeitstempel","Titel","Interpret"], ...formSongs.map(s=>["",s.t,s.a])]);
+const emptyForm = csv([["Zeitstempel","Titel","Interpret"]]);
+let browser, server, url;
+before(async () => {
+  server = http.createServer((req,res) => {
+    const files = {"/": ["index.html","text/html"], "/index.html":["index.html","text/html"], "/app.js":["app.js","application/javascript"], "/data.js":["data.js","application/javascript"], "/songs.json":["songs.json","application/json"]};
+    const found = files[new URL(req.url,"http://localhost").pathname];
+    if (!found) {res.writeHead(404);res.end();return;}
+    res.setHeader("Content-Type", found[1] + "; charset=utf-8");
+    res.end(fs.readFileSync(path.join(root,found[0])));
+  });
+  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  url = "http://127.0.0.1:" + server.address().port;
+  browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH}: {})});
+});
+after(async () => {if(browser) await browser.close(); if(server) await new Promise(resolve=>server.close(resolve));});
+
+async function open(t, config = {}, viewport = {width:1280,height:800}) {
+  const context = await browser.newContext({viewport});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/fonts.googleapis.com/**", route => route.abort());
+  await page.route("**/fonts.gstatic.com/**", route => route.abort());
+  await page.route("https://docs.google.com/spreadsheets/**", async route => {
+    const type = new URL(route.request().url()).searchParams.get("gid") === "0" ? "main" : "form";
+    const body = config[type] === undefined ? (type === "main" ? mainCSV : formCSV) : config[type];
+    if(body === false) return route.abort("failed");
+    if(body === "TIMEOUT") {await new Promise(r=>setTimeout(r,7500)); return route.abort().catch(()=>{});}
+    return route.fulfill({status:200, contentType:"text/csv; charset=utf-8",headers:{"access-control-allow-origin":"*"},body});
+  });
+  await page.route("**/songs.json", route => config.noBackup ? route.abort() : route.continue());
+  await page.goto(url);
+  await ready(page);
+  t.after(() => assert.deepEqual(errors, [], "unexpected JavaScript errors"));
+  return page;
+}
+const text = (p,s) => p.locator(s).innerText();
+const count = async p => Number((await text(p,"#count")).replace(/[^\d]/g,""));
+const ready = p => p.waitForFunction(() => document.querySelector("#refresh").disabled === false && document.querySelector("#list").getAttribute("aria-busy") === "false",null,{timeout:15000});
+const search = async (p,q) => {await p.locator("#q").fill(q); await p.waitForTimeout(160);};
+const countCards = p => p.locator(".card").count();
+
+test("all real backup titles survive successful two-source load", async t => {
+  const p = await open(t);
+  assert.equal(await count(p), data.length);
+  assert.equal(await countCards(p), 60);
+  assert.match(await text(p,"#status"), /^Daten abgerufen:/);
+  assert.equal(await p.locator("#addSong").getAttribute("target"), "_blank");
+  assert.match(await p.locator("#addSong").getAttribute("href"), /\/viewform$/);
+  await search(p,"Diane Cam");
+  assert.ok(await p.getByRole("heading",{name:"Diane",exact:true}).count() > 0);
+});
+test("immediate pick uses new filter and next pick never repeats",async t=>{
+  const p=await open(t);
+  await p.evaluate(()=>{const q=document.querySelector("#q");q.value="beyonce";q.dispatchEvent(new Event("input"));document.querySelector("#dice").click();});
+  assert.equal(await count(p),13);
+  assert.equal(await text(p,"#pArt"),"Beyoncé");
+  const first=await text(p,"#pSong");
+  await p.locator("#dice").click();
+  assert.equal(await text(p,"#pArt"),"Beyoncé");
+  assert.notEqual(await text(p,"#pSong"),first);
+  await p.getByRole("button",{name:"In der Liste anzeigen"}).click();
+  assert.equal(await p.locator("#q").inputValue(),"beyonce");
+  assert.equal(await text(p,".card.open .songTitle"),await text(p,"#pSong"));
+  assert.equal(await countCards(p),13);
+});
+test("single result and empty result never hang or leave stale links",async t=>{
+  const p=await open(t);
+  await search(p,"Franziska");
+  await p.locator("#dice").click();
+  await p.locator("#dice").click();
+  assert.equal(await text(p,"#pSong"),"Franziska");
+  await search(p,"zzzzkeinlied999");
+  await p.locator("#dice").click();
+  assert.equal(await count(p),0);
+  assert.equal(await text(p,"#pSong"),"Kein Lied gefunden.");
+  assert.equal(await p.locator("#pActs a").count(),0);
+  await p.locator("#reset").click();
+  assert.equal(await count(p),data.length);
+});
+test("pagination keeps at most 60 cards, jumps to last-page pick",async t=>{
+  const p=await open(t);
+  await p.locator("#more").click();
+  assert.equal(await countCards(p),60);
+  assert.match(await text(p,"#pageLabel"),/61–120/);
+  await p.locator("#prev").click();
+  assert.match(await text(p,"#pageLabel"),/1–60/);
+  await p.evaluate(()=>{Math.random=()=>0.99999;document.querySelector("#dice").click();});
+  const chosen=await text(p,"#pSong");
+  await p.getByRole("button",{name:"In der Liste anzeigen"}).click();
+  assert.equal(await text(p,".card.open .songTitle"),chosen);
+  assert.ok(await countCards(p)<=60);
+  assert.ok(await p.locator("#more").isDisabled());
+});
+test("main unavailable: bundled main and reachable form are merged",async t=>{
+  const p=await open(t,{main:false,form:formCSV+"\r\n"+csv([["","Testaufnahme","Testinterpret"]])});
+  assert.equal(await count(p),data.length+1);
+  assert.match(await text(p,"#status"),/mitgelieferter Sicherung.*nicht aktuell/);
+  await search(p,"Testaufnahme");
+  assert.equal(await count(p),1);
+});
+test("form unavailable: no silent loss of existing form songs",async t=>{
+  const p=await open(t,{form:false});
+  assert.equal(await count(p),data.length);
+  assert.match(await text(p,"#status"),/Neue Lieder aus mitgelieferter Sicherung/);
+});
+test("both endpoints unavailable: bundled complete library with warning",async t=>{
+  const p=await open(t,{main:false,form:false});
+  assert.equal(await count(p),data.length);
+  assert.match(await text(p,"#status"),/möglicherweise nicht aktuell/);
+});
+test("new replies remain after later outage and reload via browser cache",async t=>{
+  const conf={form:formCSV+"\r\n"+csv([["","Neue Testaufnahme","Test"]])};
+  const p=await open(t,conf);
+  assert.equal(await count(p),data.length+1);
+  conf.form=false; conf.main=false;
+  await p.locator("#refresh").click(); await ready(p);
+  assert.equal(await count(p),data.length+1);
+  assert.match(await text(p,"#status"),/lokal gespeichert/);
+  await p.reload(); await ready(p);
+  assert.equal(await count(p),data.length+1);
+  await search(p,"Neue Testaufnahme");
+  assert.equal(await count(p),1);
+});
+test("empty valid form is different from an outage and duplicate replies are not doubled",async t=>{
+  const p=await open(t,{form:emptyForm});
+  assert.equal(await count(p),mainSongs.length);
+  const title=mainSongs[0].t, artist=mainSongs[0].a;
+  await p.route("https://docs.google.com/spreadsheets/**",r=>{
+    if(new URL(r.request().url()).searchParams.get("gid")==="0") return r.fallback();
+    return r.fulfill({status:200, contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:csv([["Zeitstempel","Titel","Interpret"],["",title,artist],["",title,artist]])});
+  });
+  await p.locator("#refresh").click();await ready(p);
+  assert.equal(await count(p),mainSongs.length);
+});
+test("invalid main CSV or zero titled rows uses backup instead of blank library",async t=>{
+  const p=await open(t,{main:'"Titel","Interpret"\r\n"broken'});
+  assert.equal(await count(p),data.length);
+  assert.match(await text(p,"#status"),/Sicherung/);
+});
+test("complete failure provides recoverable error rather than empty search",async t=>{
+  const conf={main:false,form:false,noBackup:true};
+  const p=await open(t,conf);
+  assert.match(await text(p,"#status"),/Lieder konnten nicht geladen/);
+  assert.ok(await p.locator("#refresh").isEnabled());
+  conf.main=mainCSV;conf.form=formCSV;
+  await p.locator("#refresh").click();await ready(p);
+  assert.equal(await count(p),data.length);
+});
+test("mobile widths 320, 390, 430: no horizontal overflow and 44px song actions",async t=>{
+  const p=await open(t,{}, {width:320,height:720});
+  for(const width of [320,390,430]) {
+    await p.setViewportSize({width,height:800});
+    const size=await p.evaluate(()=>({body:document.documentElement.scrollWidth,w:innerWidth,button:document.querySelector(".card .btn").getBoundingClientRect().height}));
+    assert.ok(size.body<=size.w,JSON.stringify(size));
+    assert.ok(size.button>=44,JSON.stringify(size));
+  }
+  await p.emulateMedia({colorScheme:"dark",reducedMotion:"reduce"});
+  assert.equal(await count(p),data.length);
+});
+test("CSV quoted commas, double quotes and unsafe link sanitization",async t=>{
+  const p=await open(t,{main:csv([["Titel","Interpret","Akkordlink","Notiz"],['Song, "Title"','Ärtist','javascript:alert(1)','line1\nline2']]),form:emptyForm});
+  assert.equal(await count(p),1);
+  assert.equal(await text(p,".songTitle"),'Song, "Title"');
+  assert.equal(await p.locator('a[href^="javascript:"]').count(),0);
+  assert.match(await text(p,".songNote"),/line1\s+line2/);
+});

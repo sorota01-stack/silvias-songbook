@@ -1,0 +1,42 @@
+# Silvias Songbook
+Persönliches Familienrepertoire als mobile Web-App. Die veröffentlichte GitHub-Pages-Adresse bleibt unverändert.
+
+## Entwicklung
+
+- index.html: Oberfläche, Typografie und Layout
+- data.js: Datenvalidierung, CSV-Parser, Suche, stabile Song-IDs und Deduplizierung
+- app.js: Browser-Logik, Filter, Zufallsauswahl, Seitennavigation und Synchronisierung
+- songs.json: mitgelieferte Repertoiresicherung (unverändert im Stabilisierungsschritt)
+- scripts/refresh-snapshot.cjs: kontrollierte Aktualisierung der Sicherung
+- tests/: reproduzierbare Regressionstests
+
+Node.js 22 oder neuer; statischer HTTP-Server, z.B. python3 -m http.server 8000. Die Web-App benötigt keinen Build-Schritt.
+
+## Tests
+
+**npm test** führt die direkten Regressionstests ohne Abhängigkeiten aus. Die Tests verwenden das echte JavaScript und die mitgelieferte Bibliothek, simulieren Google-CSV-Quellen und schreiben nie in die echten Tabellen.
+
+Browser-Suite: npm install, npx playwright install chromium, npm run test:browser. Bei einem vorhandenen Chromium-Binary: CHROMIUM_PATH=/pfad/zum/chromium npm run test:browser. Die Browser-Suite arbeitet ausschliesslich mit einem lokalen HTTP-Server und Testdaten.
+
+## Synchronisierung und Sicherung
+
+Die App lädt den Hauptbestand und Formularantworten unabhängig und parallel. Je Quelle gibt es eine Zeitgrenze von sieben Sekunden. Bei Fehlern nutzt die App den letzten erfolgreich abgerufenen lokalen Stand oder die mitgelieferte Sicherung. Teilweise oder fehlgeschlagene Abrufe sind sichtbar gekennzeichnet. Eine erfolgreiche Abfrage bedeutet nicht automatisch, dass Google eine ganz neue Formularantwort bereits in der veröffentlichten CSV publiziert hat.
+
+Ein neues Lied kann im bestehenden Google-Formular hinzugefügt werden. Anschliessend in der App aktualisieren; die Veröffentlichung in Google Sheets kann verzögert sein. Die App selbst speichert keine Formular-Zeitstempel und ändert die Google-Tabelle nicht.
+
+- **npm run backup:check**: Abruf und Abgleich beider Live-Quellen; kein Schreibvorgang.
+- **npm run backup**: lokale Sicherung nur ersetzen, wenn beide Quellen gültig sind und keine bisherigen Song-Identitäten verschwinden. Bei beabsichtigten Entfernungen bewusst node scripts/refresh-snapshot.cjs --allow-removals verwenden, nachdem der Diff geprüft wurde.
+- Anschliessend die Änderung von songs.json begutachten und committen. Keine automatische Löschung von Tabellenzeilen.
+- Die Sicherung wird noch nicht zeitgesteuert aktualisiert; eine regelmässige kontrollierte Aktualisierung ist vor Release notwendig.
+
+Song-IDs beruhen auf normalisiertem Titel und Interpret (einschliesslich bekannter Aliasregeln), nicht auf der Tabellenzeile. Bewusst unterschiedliche Aufnahmen und Versionen können im Repertoire bleiben. Die Datenphase soll ähnliche Titel separat prüfen.
+
+**Privatheit:** GitHub-Pages, Repertoire-CSV und das verlinkte Antwortformular sind öffentlich zugänglich. Nur bewusst öffentliche Musikdaten erfassen; keine vertraulichen Angaben. Der Formulareditor bleibt unverlinkt. Das Formular verwendet die bestehenden Berechtigungen, die nicht geändert wurden.
+
+**Offline-Grenze:** Der Daten-Fallback bei nicht erreichbaren Quellen funktioniert, solange die App selbst geladen werden kann. Vollständiger Offline-Start und iPhone-Home-Screen-Verhalten benötigen eine separate Abnahme.
+
+## Freigabe
+
+Arbeit erfolgt im Entwicklungsbranch. Erst nach bestandenen Tests und echter iPhone-Abnahme auf main übernehmen. Bei Problemen auf den vorigen main-Commit zurückkehren. Der bestehende Live-Stand wird durch Änderungen am Entwicklungsbranch nicht betroffen.
+
+Stand 20.12.2026: 16/16 direkte Regressionstests bestanden. Chromium-Browser-Suite konnte lokal nicht starten, da in dieser Umgebung das eigentliche Browser-Binary fehlt. Die reale Formular-Ausfüllansicht wurde erfolgreich geöffnet, aber keine Testantwort in die produktive Tabelle geschrieben.

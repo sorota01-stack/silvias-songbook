@@ -1,0 +1,150 @@
+// Dependency-free regression tests for actual app.js in a controlled minimal DOM.
+// The separate regression.cjs suite checks browser layout and interactions in Chromium.
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const root=path.resolve(__dirname,"..");
+const source=fs.readFileSync(path.join(root,"app.js"),"utf8");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const backup=JSON.parse(fs.readFileSync(path.join(root,"songs.json"),"utf8"));
+const base=backup.filter(s=>!/^f\d+$/.test(s.id));
+const form=backup.filter(s=>/^f\d+$/.test(s.id));
+const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+const csv=rows=>rows.map(row=>row.map(quote).join(",")).join("\r\n");
+const mainCSV=csv([["Titel","Interpret","Akkordlink","Genre","Weihnachten","Duette","Party","Notiz"],...base.map(s=>[s.t,s.a,s.m?.url,s.c,...["Weihnachten","Duette","Party"].map(c=>s.m?.cats?.includes(c)?"x":""),s.m?.note])]);
+const formCSV=csv([["Zeitstempel","Titel","Interpret"],...form.map(s=>["",s.t,s.a])]);
+const emptyForm=csv([["Zeitstempel","Titel","Interpret"]]);
+const countHtml=(value,pattern)=>(value.match(pattern)||[]).length;
+const escapeFix=s=>s.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+class El {
+  constructor(id) {this.id=id;this.value="";this.textContent="";this.innerHTML="";this.className="";this.hidden=false;this.disabled=false;this.events={};this.attrs={};this.dataset={};}
+  setAttribute(k,v){this.attrs[k]=v;}
+  addEventListener(type,fn){this.events[type]=fn;}
+  click(){if(!this.disabled)this.events.click?.({target:this});}
+  input(value){this.value=value;this.events.input?.({target:this});}
+  focus(){this.focused=true;}
+  scrollIntoView(){this.scrolled=true;}
+  querySelectorAll(){return [...this.innerHTML.matchAll(/<article class="([^"]+)" tabindex="-1" data-id="([^"]+)"><h2 class="songTitle">([^<]+)<\/h2>/g)].map(m=>{
+    const e=new El("card");e.dataset.id=escapeFix(m[2]);e.className=m[1];e.textContent=escapeFix(m[3]);return e;
+  });}
+}
+async function open(config={}, cache=new Map()){
+  const ids=["status","refresh","list","count","pages","prev","more","pageLabel","artists","pSong","pArt","pActs","q","art","reset","dice","sub"];
+  const els=new Map(ids.map(id=>[id,new El(id)]));
+  const $=id=>els.get(id);
+  const math=Object.create(Math);
+  math.random=()=>0.999;
+  const localStorage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v)};
+  const fetch=async (url,opts)=>{
+    const key=url==="songs.json"?"backup":new URL(url).searchParams.get("gid")==="0"?"main":"form";
+    const raw=config[key]===undefined?(key==="backup"?backup:key==="main"?mainCSV:formCSV):config[key];
+    if(raw===false)throw new Error("simulated offline");
+    if(raw==="TIMEOUT")return new Promise((_,reject)=>opts.signal.addEventListener("abort",()=>reject(new Error("aborted"))));
+    return {ok:true,text:async()=>raw,json:async()=>raw};
+  };
+  const ctx=vm.createContext({
+    document:{querySelector:selector=>els.get(selector.slice(1))},window:{matchMedia:()=>({matches:true})},
+    localStorage,fetch,URL,Intl,Math:math,Date,AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms>=3000?20:ms),clearTimeout,encodeURIComponent,console
+  });
+  vm.runInContext(fs.readFileSync(path.join(root,"data.js"),"utf8"),ctx);
+  vm.runInContext(source,ctx);
+  const ready=async()=>{for(let i=0;i<200;i++){if(! $("refresh").disabled)return;await new Promise(r=>setTimeout(r,5));}throw new Error("not ready");};
+  const pick=()=>$("dice").click();
+  const query=v=>{$("q").input(v);pick();};
+  const show=()=>$("pActs").events.click({target:{closest:()=>true}});
+  const refresh=async()=>{$("refresh").click();await ready();};
+  const amount=()=>Number($("count").textContent.replace(/[^\d]/g,""));
+  const cards=()=>countHtml($("list").innerHTML,/<article /g);
+  await ready();
+  return {$,math,pick,query,show,refresh,amount,cards,cache,config};
+}
+test("source count, backup count, add link and status",async()=>{
+  const p=await open();
+  assert.equal(p.amount(),backup.length);assert.equal(p.cards(),60);
+  assert.match(p.$("status").textContent,/^Daten abgerufen:/);
+  assert.match(html,/id="addSong" href="https:\/\/docs\.google\.com\/forms\/d\/e\/[^"]+\/viewform"/);
+  p.query("Diane Cam");assert.match(p.$("list").innerHTML,/>Diane<\/h2>/);
+});
+test("typing and immediate pick match active filter; no immediate repeat",async()=>{
+  const p=await open();p.query("beyonce");
+  assert.equal(p.amount(),13);assert.equal(p.$("pArt").textContent,"Beyoncé");const prev=p.$("pSong").textContent;
+  p.pick();assert.notEqual(p.$("pSong").textContent,prev);assert.equal(p.$("pArt").textContent,"Beyoncé");
+  p.show();assert.equal(p.$("q").value,"beyonce");assert.match(p.$("list").innerHTML,/class="card open"/);assert.equal(p.cards(),13);
+});
+test("single, none, reset and combined query/artist",async()=>{
+  const p=await open();p.query("Franziska");p.pick();assert.equal(p.amount(),1);assert.equal(p.$("pSong").textContent,"Franziska");
+  p.query("keinliedzzzz");assert.equal(p.amount(),0);assert.equal(p.$("pSong").textContent,"Kein Lied gefunden.");assert.equal(p.$("pActs").innerHTML,"");
+  p.$("reset").click();assert.equal(p.amount(),backup.length);
+  p.$("art").input("Beyonce");p.query("Halo");assert.equal(p.amount(),1);assert.equal(p.$("pSong").textContent,"Halo");
+});
+test("pagination and jump to selected last-page song preserve max 60 cards",async()=>{
+  const p=await open();p.$("more").click();assert.equal(p.cards(),60);assert.match(p.$("pageLabel").textContent,/61–120/);
+  p.$("prev").click();assert.match(p.$("pageLabel").textContent,/1–60/);
+  p.math.random=()=>0.999999;p.pick();p.show();assert.ok(p.cards()<=60);assert.ok(p.$("more").disabled);
+  assert.match(p.$("list").innerHTML,/class="card open"/);
+});
+test("main outage combines bundled main with new live reply",async()=>{
+  const p=await open({main:false,form:formCSV+"\r\n"+csv([["","Testaufnahme","Testinterpret"]])});
+  assert.equal(p.amount(),backup.length+1);assert.match(p.$("status").textContent,/mitgelieferter Sicherung.*nicht aktuell/);
+});
+test("form outage retains bundled form song",async()=>{
+  const p=await open({form:false});assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/Neue Lieder aus mitgelieferter Sicherung/);
+});
+test("both outages recover from bundled snapshot",async()=>{
+  const p=await open({main:false,form:false});assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/nicht aktuell/);
+});
+test("later failure and reload retain newer cache",async()=>{
+  const config={form:formCSV+"\r\n"+csv([["","New Test","Test"]])};const p=await open(config);
+  assert.equal(p.amount(),backup.length+1);config.form=false;config.main=false;await p.refresh();
+  assert.equal(p.amount(),backup.length+1);assert.match(p.$("status").textContent,/lokal gespeichert/);
+  const q=await open(config,p.cache);assert.equal(q.amount(),backup.length+1);q.query("New Test");assert.equal(q.amount(),1);
+});
+test("empty valid form is not a failure; repeated replies deduplicate",async()=>{
+  const config={form:emptyForm},p=await open(config);
+  assert.equal(p.amount(),base.length);assert.match(p.$("status").textContent,/Daten abgerufen/);
+  config.form=csv([["Zeitstempel","Titel","Interpret"],["",base[0].t,base[0].a],["",base[0].t,base[0].a]]);
+  await p.refresh();assert.equal(p.amount(),base.length);
+});
+test("truncated CSV, malformed headers, empty main use backup",async()=>{
+  for(const main of ['"Titel","Interpret"\r\n"broken','"Title","Artist"\r\n"Song","Artist"','"Titel","Interpret"']){
+    const p=await open({main});assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/Sicherung/);
+  }
+});
+test("complete failure clearly shown; retry recovers",async()=>{
+  const conf={main:false,form:false,backup:false};const p=await open(conf);
+  assert.match(p.$("status").textContent,/Lieder konnten nicht geladen/);
+  assert.equal(p.$("refresh").disabled,false);
+  conf.main=mainCSV;conf.form=formCSV;await p.refresh();assert.equal(p.amount(),backup.length);
+});
+test("quoted CSV, multiline notes and safe HTML and link output",async()=>{
+  const p=await open({main:csv([["Titel","Interpret","Akkordlink","Notiz"],['Song, "Title"','Ärtist','javascript:alert(1)','line1\nline2 <img>']]),form:emptyForm});
+  assert.equal(p.amount(),1);assert.match(p.$("list").innerHTML,/Song, &quot;Title&quot;/);assert.doesNotMatch(p.$("list").innerHTML,/href="javascript:/);
+  assert.match(p.$("list").innerHTML,/&lt;img&gt;/);assert.match(p.$("list").innerHTML,/line1\nline2/);
+});
+test("stable normalized identity across reordered CSV and fallback",async()=>{
+  const config={main:csv([["Titel","Interpret"],["Halo","Beyoncé"],["Diane","Cam"]]),form:emptyForm};const p=await open(config);
+  const first=p.$("list").innerHTML.match(/data-id="([^"]+)"><h2 class="songTitle">Halo/)[1];
+  config.main=csv([["Titel","Interpret"],["Diane","Cam"],["Halo","Beyoncé"]]);await p.refresh();
+  const second=p.$("list").innerHTML.match(/data-id="([^"]+)"><h2 class="songTitle">Halo/)[1];assert.equal(first,second);
+});
+
+test("timeout triggers fallback without indefinite loading",async()=>{
+  const p=await open({main:"TIMEOUT",form:"TIMEOUT"});
+  assert.equal(p.amount(),backup.length);assert.match(p.$("status").textContent,/Sicherung/);
+});
+test("previous bundled form remains available if bundled file later fails",async()=>{
+  const config={form:false},p=await open(config);assert.equal(p.amount(),backup.length);
+  config.backup=false;await p.refresh();assert.equal(p.amount(),backup.length);
+});
+test("snapshot generator verifies both sources and preserves all current repertoire keys",()=>{
+  const {buildSnapshot,compareSnapshot}=require("../scripts/refresh-snapshot.cjs");
+  const result=buildSnapshot(mainCSV,formCSV);
+  assert.equal(result.length,backup.length);
+  assert.equal(compareSnapshot(backup,result).removed.length,0);
+  assert.equal(result.filter(s=>s.source==="form").length,form.length);
+  assert.throws(()=>buildSnapshot(mainCSV,"malformed"));
+  const smaller=buildSnapshot(csv([["Titel","Interpret"],["Halo","Beyoncé"]]),emptyForm);
+  assert.ok(compareSnapshot(backup,smaller).removed.length>0);
+});

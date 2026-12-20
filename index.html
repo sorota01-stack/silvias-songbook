@@ -117,6 +117,22 @@ form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(-
 .filters .row .search{min-width:0!important}
 .filters .row #reset{min-height:40px;white-space:nowrap}
 @media(max-width:380px){.card{padding:12px}.card .links .btn{font-size:.8rem;padding:5px 10px}.filters .row #reset{padding-inline:10px}}
+
+/* Synchronisierung und begrenzte Seitennavigation */
+.sync-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.sync-row .status{margin:0;flex:1;min-width:160px}
+.sync-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sync-actions .btn{display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:600px){.sync-row{flex-direction:column;align-items:stretch}.sync-actions{width:100%}.sync-actions .btn{flex:1}}
+.sync-btn{flex:none;font-size:.82rem;min-height:44px;border-color:var(--line)}
+button:disabled{opacity:.55;cursor:default}
+.pages{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:22px auto 0;max-width:520px}
+.pages .btn{min-height:44px;min-width:84px}
+#pageLabel{font-size:.85rem;color:var(--muted);text-align:center}
+#count:focus{outline:none}
+.card.open{outline:2px solid var(--gold);outline-offset:2px;scroll-margin-block:16px}
+.card .links .btn{min-height:44px}
+@media(max-width:380px){.sync-row{align-items:flex-start}.sync-btn{padding-inline:9px}.pages .btn{min-width:70px;padding-inline:9px}}
 </style>
 
 </head><body>
@@ -135,7 +151,13 @@ form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(-
 </header>
 
 <main class="wrap">
-  <p class="status" id="status" hidden></p>
+  <div class="sync-row">
+    <p class="status" id="status" role="status" aria-live="polite">Lieder werden geladen …</p>
+    <div class="sync-actions">
+      <button class="btn sync-btn" id="refresh" type="button">Aktualisieren</button>
+      <a class="btn solid sync-btn" id="addSong" href="https://docs.google.com/forms/d/e/1FAIpQLScfVo7UVBEmzzL40SzroaZPHAVjv4PwZM-bE4Vd0r8psJmymA/viewform" target="_blank" rel="noopener noreferrer">+ Lied hinzufügen</a>
+    </div>
+  </div>
   <div class="pick" id="pick" aria-live="polite">
     <div>
       <p class="lbl">Vorschlag</p>
@@ -153,193 +175,16 @@ form.new{display:grid;gap:14px;background:var(--surface);border:2px dashed var(-
       <button class="chip" id="reset" type="button">Zurücksetzen</button>
     </div>
   </div>
-  <p class="count" id="count"></p>
-  <div class="list" id="list"></div>
-  <button class="btn more" id="more" hidden>Mehr zeigen</button>
+  <p class="count" id="count" role="status" aria-live="polite" tabindex="-1"></p>
+  <div class="list" id="list" aria-busy="true"></div>
+  <nav id="pages" class="pages" aria-label="Seitennavigation" hidden>
+    <button class="btn" id="prev" type="button">Zurück</button>
+    <span id="pageLabel"></span>
+    <button class="btn" id="more" type="button">Weiter</button>
+  </nav>
 
 </main>
 
-<script>
-(function(){
-/* ===== Einstellungen: hier nach der Einrichtung die beiden Google-Adressen eintragen ===== */
-const SHEET_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vRSv4c-Qo5AwtRygAOCRXboFAxyuhtQvNM4TeuxzIs7xV6rIHL66gDcEwIn42WlnRqmAqlMm2m7Tuu5/pub?gid=0&single=true&output=csv";   // Adresse der veröffentlichten Tabelle "Lieder" (CSV)
-const FORM_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vRSv4c-Qo5AwtRygAOCRXboFAxyuhtQvNM4TeuxzIs7xV6rIHL66gDcEwIn42WlnRqmAqlMm2m7Tuu5/pub?gid=2063683961&single=true&output=csv";    // Adresse der veröffentlichten Tabelle "Formularantworten" (CSV), optional
-/* ================================================================================ */
-let base=[], extras=[], meta={}, db=null, dbOk=false;
-const F={q:"",art:""};
-const CATS=["Weihnachten","Duette","Party"];
-let shown=60, picked=null, open=new Set(), pending=false;
-let loading=true, queuedPick=false, loadFailed=false;
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const sid=id=>String(id);
-const all=()=>base.concat(extras);
-const M=id=>meta[sid(id)]||{};
-const enc=encodeURIComponent;
-const byId=id=>all().find(s=>sid(s.id)===id);
-const searchKey=v=>String(v??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[’‘']/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
-const aliases=a=>{const k=searchKey(a);return /^(the|dixie) chicks$/.test(k)?"The Chicks Dixie Chicks":/^(lady a|lady antebellum)$/.test(k)?"Lady A Lady Antebellum":a||""};
-const terms=(query,haystack)=>searchKey(query).split(/\s+/).filter(Boolean).every(w=>searchKey(haystack).includes(w));
-const canonicalArtist=v=>{const a=String(v??"").trim().replace(/\s+/g," ");if(/^cam$/i.test(a))return "Cam";return a};
-const filmOf=s=>{const note=M(s.id).note||"";return note.startsWith("Disney · ")?note.slice(9).replace(/\s*\(.*\)$/,""):""};
-function links(s){
-  const direct=M(s.id).url;
-  const a=(s.a||"").split(/ & |, | feat\.? /i)[0];
-  const clean=s.t.replace(/\s*[\(\[][^\)\]]*[\)\]]\s*/g," ").trim()||s.t;
-  const film=filmOf(s), q=enc([s.t,s.a,film].filter(Boolean).join(" ")), qt=enc(clean), qa=enc([clean,a,film].filter(Boolean).join(" "));
-  const L=[
-    ["Akkorde","https://www.google.com/search?q="+qa+"%20chords%20lyrics"],
-    ["Akkorde (nur Titel)","https://www.google.com/search?q="+qt+"%20chords%20lyrics"],
-    ["Chordify","https://chordify.net/search/"+qa],
-    ["Text","https://genius.com/search?q="+q],
-    ["Spotify","https://open.spotify.com/search/"+q],
-    ["YouTube","https://www.youtube.com/results?search_query="+q]];
-  if(direct){L.unshift(["Akkorde öffnen",direct,1]);L[1][0]="Akkorde suchen"}
-  return L.filter((l,i)=>L.findIndex(v=>v[1]===l[1])===i);
-}
-function status(msg,warn){const e=$("#status");e.hidden=!msg;e.textContent=msg||"";e.className="status"+(warn?" warn":"")}
-const chains={};
-function queue(key,fn){chains[key]=(chains[key]||Promise.resolve()).then(fn).catch(()=>status("Speichern hat nicht geklappt. Versuch es gleich nochmal.",true))}
-function saveMeta(id,patch,soft){
-  const k=sid(id); meta[k]=Object.assign({},meta[k],patch); soft?softUpdate(k):render();
-  if(!dbOk) return;
-  const body=Object.assign({},meta[k]);
-  queue("m"+k,()=>db.collection("songmeta").doc(k).set(body));
-}
-function filtered(){
-  const r=all().filter(s=>terms(F.q,[s.t,aliases(s.a),M(s.id).note||""].join(" "))&&terms(F.art,aliases(s.a)));
-  r.sort((x,y)=>x.t.localeCompare(y.t,"de",{sensitivity:"base",ignorePunctuation:true}));
-  return r;
-}
-function tagsHTML(s){
-  const m=M(s.id);
-  return m.key?'<span class="tag g">Tonart '+esc(m.key)+'</span>':"";
-}
-function linksHTML(s){return links(s).map((l,i)=>'<a class="btn'+(i===0||l[2]?' solid':'')+'" target="_blank" rel="noopener" href="'+esc(l[1])+'">'+l[0]+'</a>').join("")}
-function noteHTML(s){const m=M(s.id);return m.note?esc(m.note):""}
-function softUpdate(id){
-  const a=document.querySelector('#list [data-id="'+CSS.escape(id)+'"]'),s=byId(id); if(!a||!s)return;
-  a.querySelector('[data-r=tags]').innerHTML=tagsHTML(s);
-  a.querySelector('[data-r=links]').innerHTML=linksHTML(s);
-  const n=a.querySelector('[data-r=note]');n.innerHTML=noteHTML(s);n.hidden=!n.innerHTML;
-}
-function card(s){
-  const id=sid(s.id), nh=noteHTML(s);
-  return '<article class="card'+(open.has(id)?" open":"")+'" data-id="'+esc(id)+'"><h2 class="songTitle">'+esc(s.t)+'</h2>'+
-    (s.a?'<p class="songArtist">'+esc(s.a)+'</p>':'')+
-    '<p class="songNote" data-r="note"'+(nh?"":" hidden")+'>'+nh+'</p>'+
-    '<div class="tags" data-r="tags">'+tagsHTML(s)+'</div><div class="links" data-r="links">'+linksHTML(s)+'</div>'+
-    '</article>';
-}
-function render(){
-  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#list .detail")&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){pending=true;return}
-  pending=false;
-  const r=filtered(), part=r.slice(0,shown);
-  $("#count").textContent=r.length+(r.length===1?" Lied":" Lieder");
-  $("#list").innerHTML=part.length?part.map(card).join(""):'<p class="empty">Keine Lieder gefunden. Versuch es mit einem anderen Titel, Interpreten oder Film.</p>';
-  $("#more").hidden=r.length<=shown;
-  $("#more").textContent="Mehr zeigen ("+(r.length-shown)+" weitere)";
-  const arts=new Set(all().map(s=>s.a).filter(Boolean));
-  const dl=$("#artists"), ah=[...arts].sort((a,b)=>a.localeCompare(b,"de")).map(a=>'<option value="'+esc(a)+'">').join("");
-  if(dl.dataset.h!==ah){dl.innerHTML=ah;dl.dataset.h=ah}
-}
-function pick(){
-  if(loading){queuedPick=true;$("#pSong").textContent="Lieder werden geladen …";$("#pArt").textContent="Dein Vorschlag erscheint gleich.";return}
-  if(loadFailed){$("#pSong").textContent="Lieder konnten nicht geladen werden.";$("#pArt").textContent="Bitte lade die Seite erneut.";return}
-  const r=filtered(); if(!r.length){$("#pSong").textContent="Kein Lied gefunden.";$("#pArt").textContent="Versuch es mit einem anderen Suchbegriff.";$("#pActs").innerHTML="";picked=null;return}
-  let s; do{s=r[Math.floor(Math.random()*r.length)]}while(r.length>1&&picked&&sid(s.id)===picked);
-  picked=sid(s.id);
-  $("#pSong").textContent=s.t; $("#pArt").textContent=s.a||"";
-  $("#pActs").innerHTML=links(s).slice(0,3).map(l=>'<a class="btn solid" target="_blank" rel="noopener" href="'+esc(l[1])+'">'+l[0]+'</a>').join("")+
-    '<button class="btn" data-act="popen">In der Liste anzeigen</button>';
-}
-document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-act],#dice,#more,#reset"); if(!t)return;
-  if(t.id==="dice"){pick();return}
-  if(t.id==="more"){shown+=60;render();return}
-  if(t.id==="reset"){F.q="";F.art="";$("#q").value="";$("#art").value="";shown=60;render();return}
-  if(t.dataset.act==="popen"){
-    F.q="";F.art="";$("#q").value="";$("#art").value="";open.add(picked);
-    const idx=filtered().findIndex(s=>sid(s.id)===picked); shown=Math.max(shown,idx+1);render();
-    const c=document.querySelector('[data-id="'+CSS.escape(picked)+'"]'); if(c)c.scrollIntoView({behavior:"smooth",block:"center"});return}
-  const id=t.closest("[data-id]")?.dataset.id; if(!id)return;
-  if(t.dataset.act==="open"){open.has(id)?open.delete(id):open.add(id);render()}
-  else if(t.dataset.act==="cat"){const w=new Set(M(id).cats||[]);const n=t.dataset.n;w.has(n)?w.delete(n):w.add(n);saveMeta(id,{cats:[...w]})}
-});
-let qt;$("#q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;shown=60;render()},120)});
-$("#art").addEventListener("input",e=>{F.art=e.target.value;shown=60;render()});
-$("#list").addEventListener("change",e=>{
-  const f=e.target.dataset&&e.target.dataset.f; if(!f)return;
-  let v=e.target.value.trim();
-  if(f==="url"&&v){
-    if(/\s/.test(v))v="";
-    else if(!/^https?:\/\//i.test(v))v="https://"+v;
-    try{const u=new URL(v);if((u.protocol!=="https:"&&u.protocol!=="http:")||!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname))throw 0;v=u.href}catch(_){e.target.value=M(e.target.closest("[data-id]").dataset.id).url||"";status("Dieser Link ist nicht gültig. Kopier die ganze Adresse der Akkordseite.",true);setTimeout(()=>status(""),5000);return}
-  }
-  saveMeta(e.target.closest("[data-id]").dataset.id,{[f]:v},true);
-});
-$("#list").addEventListener("focusout",()=>{setTimeout(()=>{if(pending)render()},50)});
-const subs=["Was singen wir heute Abend?","Mama am Klavier, alle am Mikrofon.","Eine Nacht, eine Playlist, kein Plan."];
-$("#sub").textContent=subs[Math.floor(Math.random()*subs.length)];
-function parseCsv(t){
-  const rows=[];let r=[],c="",q=false;
-  if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
-  for(let i=0;i<t.length;i++){const ch=t[i];
-    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
-    else if(ch==='"')q=true;
-    else if(ch===','){r.push(c);c=""}
-    else if(ch==="\n"){r.push(c);rows.push(r);r=[];c=""}
-    else if(ch!=="\r")c+=ch}
-  if(c!==""||r.length){r.push(c);rows.push(r)}
-  return rows;
-}
-async function getRows(u){
-  const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
-  if(!r.ok)throw new Error("http "+r.status);
-  const rows=parseCsv(await r.text());
-  if(!rows.length||!rows[0].some(h=>/^titel$/i.test(h.trim())))throw new Error("kein Tabellenformat");
-  return rows;
-}
-const yes=v=>/^(x|ja|true|wahr|1|✓|✔)$/i.test(String(v||"").trim());
-function fromRows(rows,prefix){
-  const h=rows[0].map(x=>x.trim().toLowerCase()), ix=n=>h.indexOf(n);
-  const cT=ix("titel"),cA=ix("interpret"),cU=Math.max(ix("akkordlink"),ix("link")),cG=ix("genre"),cN=ix("notiz");
-  const out=[];
-  rows.slice(1).forEach((r,n)=>{
-    const t=(r[cT]||"").trim(); if(!t)return;
-    const id=prefix+n, song={id,t,a:canonicalArtist(r[cA])};
-    const g=cG>=0?(r[cG]||"").trim():""; if(g)song.c=g;
-    const m={}, cats=CATS.filter(c=>ix(c.toLowerCase())>=0&&yes(r[ix(c.toLowerCase())]));
-    if(cats.length)m.cats=cats;
-    const u=cU>=0?(r[cU]||"").trim():"";
-    if(/^https?:\/\//i.test(u)){try{m.url=new URL(u).href}catch(_){}}
-    const note=cN>=0?(r[cN]||"").trim():""; if(note)m.note=note;
-    out.push({song,m});
-  });
-  return out;
-}
-async function loadAll(){
-  let list=[],fallback=false;
-  if(SHEET_URL){
-    try{list=fromRows(await getRows(SHEET_URL),"s")}catch(e){fallback=true}
-  } else fallback=true;
-  if(fallback){
-    try{const j=await (await fetch("songs.json")).json();list=j.map(song=>({song,m:song.m||null}))}
-    catch(e){status("Die Liederliste konnte nicht geladen werden.",true);return}
-    if(SHEET_URL)status("Zeigt den gespeicherten Stand. Die aktuelle Tabelle ist gerade nicht erreichbar. Lade die Seite später neu.");
-  }
-  if(FORM_URL&&!fallback){
-    try{
-      const norm=x=>searchKey(x.t)+"|"+searchKey(aliases(x.a));
-      const have=new Set(list.map(x=>norm(x.song)));
-      fromRows(await getRows(FORM_URL),"f").forEach(x=>{const k=norm(x.song);if(!have.has(k)){have.add(k);list.push(x)}});
-    }catch(e){}
-  }
-  base=list.map(x=>x.song);
-  list.forEach(x=>{if(x.m)meta[sid(x.song.id)]=x.m});
-  render();
-}
-loadAll().catch(()=>{status("Die Liederliste konnte nicht geladen werden.",true)}).finally(()=>{loading=false;loadFailed=!all().length;if(queuedPick){queuedPick=false;pick()}});
-})();
-</script>
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
 </body></html>
